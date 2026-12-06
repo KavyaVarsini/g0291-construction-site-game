@@ -1,0 +1,576 @@
+(function (root) {
+  'use strict';
+
+  const ns = (root.G0291 = root.G0291 || {});
+  const Resources =
+    ns.Resources ||
+    (typeof require !== 'undefined' ? require('./resources.js') : null);
+  const Levels =
+    ns.Levels ||
+    (typeof require !== 'undefined' ? require('./levels.js') : null);
+
+  const STORAGE_KEY = 'g0291_construction_site_save_v1';
+
+  class ProgressStore {
+    constructor(storage = null) {
+      this.storage =
+        storage ||
+        (typeof window !== 'undefined' && window.localStorage ? window.localStorage : null);
+      this.data = this.load();
+    }
+
+    defaultData() {
+      return {
+        unlockedLevel: 1,
+        completed: {}, // levelId -> { bestScore, rating, bestTime }
+        settings: {
+          muted: false,
+          volume: 0.65,
+          showTips: true,
+        },
+      };
+    }
+
+    load() {
+      if (!this.storage) return this.defaultData();
+      try {
+        const raw = this.storage.getItem(STORAGE_KEY);
+        if (!raw) return this.defaultData();
+        const parsed = JSON.parse(raw);
+        return {
+          ...this.defaultData(),
+          ...parsed,
+          settings: { ...this.defaultData().settings, ...(parsed.settings || {}) },
+        };
+      } catch (err) {
+        return this.defaultData();
+      }
+    }
+
+    save() {
+      if (!this.storage) return;
+      try {
+        this.storage.setItem(STORAGE_KEY, JSON.stringify(this.data));
+      } catch (err) {
+        // Ignore storage quota issues
+      }
+    }
+
+    isUnlocked(levelId) {
+      return Number(levelId) <= this.data.unlockedLevel;
+    }
+
+    recordCompletion(stats) {
+      const id = String(stats.levelId);
+      const prev = this.data.completed[id];
+      const nextBestScore = prev ? Math.max(prev.bestScore, stats.finalScore) : stats.finalScore;
+      const nextBestTime = prev ? Math.min(prev.bestTime, stats.timeTaken) : stats.timeTaken;
+      const ratingOrder = { S: 4, A: 3, B: 2, C: 1 };
+      const bestRating =
+        prev && (ratingOrder[prev.rating] || 0) > (ratingOrder[stats.rating] || 0)
+          ? prev.rating
+          : stats.rating;
+
+      this.data.completed[id] = {
+        bestScore: nextBestScore,
+        rating: bestRating,
+        bestTime: nextBestTime,
+      };
+
+      const maxLevels = Levels ? Levels.LEVELS.length : 4;
+      if (stats.levelId >= this.data.unlockedLevel && stats.levelId < maxLevels) {
+        this.data.unlockedLevel = stats.levelId + 1;
+      }
+      this.save();
+    }
+
+    reset() {
+      this.data = this.defaultData();
+      this.save();
+    }
+  }
+
+  class GameUI {
+    constructor(game, audio, store) {
+      this.game = game;
+      this.audio = audio;
+      this.store = store;
+      this.toastTimer = null;
+      this._lastStructureKey = '';
+
+      this.screens = {
+        menu: document.getElementById('screen-menu'),
+        levels: document.getElementById('screen-levels'),
+        howto: document.getElementById('screen-howto'),
+        settings: document.getElementById('screen-settings'),
+        game: document.getElementById('screen-game'),
+      };
+
+      this.overlays = {
+        pause: document.getElementById('overlay-pause'),
+        victory: document.getElementById('overlay-victory'),
+        gameover: document.getElementById('overlay-gameover'),
+      };
+
+      this.el = {
+        levelsGrid: document.getElementById('levels-grid'),
+        hudLevel: document.getElementById('hud-level'),
+        hudProgress: document.getElementById('hud-progress'),
+        hudWorkers: document.getElementById('hud-workers'),
+        hudTimerPill: document.getElementById('hud-timer-pill'),
+        hudTimer: document.getElementById('hud-timer'),
+        hudScore: document.getElementById('hud-score'),
+        hudEfficiency: document.getElementById('hud-efficiency'),
+        crewSummary: document.getElementById('crew-summary'),
+        workerList: document.getElementById('worker-list'),
+        deliveryCountdown: document.getElementById('delivery-countdown'),
+        materialInventory: document.getElementById('material-inventory'),
+        materialHint: document.getElementById('material-hint'),
+        tasksSummary: document.getElementById('tasks-summary'),
+        taskList: document.getElementById('task-list'),
+        tutorialBanner: document.getElementById('tutorial-banner'),
+        tutorialText: document.getElementById('tutorial-text'),
+        toastBanner: document.getElementById('toast-banner'),
+        btnMenuSound: document.getElementById('btn-menu-sound'),
+        btnHudSound: document.getElementById('btn-hud-sound'),
+        btnPauseSound: document.getElementById('btn-pause-sound'),
+        btnSettingMute: document.getElementById('btn-setting-mute'),
+        inputVolume: document.getElementById('input-volume'),
+        labelVolume: document.getElementById('label-volume'),
+        btnSettingTips: document.getElementById('btn-setting-tips'),
+      };
+
+      this.syncAudioUI();
+    }
+
+    showScreen(name) {
+      Object.entries(this.screens).forEach(([k, node]) => {
+        if (!node) return;
+        node.classList.toggle('screen--active', k === name);
+      });
+      this.hideAllOverlays();
+      if (name === 'levels') this.renderLevelGrid();
+    }
+
+    hideAllOverlays() {
+      Object.values(this.overlays).forEach((ov) => ov && ov.classList.add('hidden'));
+    }
+
+    showOverlay(name) {
+      this.hideAllOverlays();
+      if (this.overlays[name]) this.overlays[name].classList.remove('hidden');
+    }
+
+    syncAudioUI() {
+      const { muted, volume, showTips } = this.store.data.settings;
+      this.audio.setMuted(muted);
+      this.audio.setVolume(volume);
+
+      if (this.el.btnMenuSound) {
+        this.el.btnMenuSound.textContent = muted ? '🔇 Sound: OFF' : '🔊 Sound: ON';
+      }
+      if (this.el.btnHudSound) {
+        this.el.btnHudSound.textContent = muted ? '🔇' : '🔊';
+      }
+      if (this.el.btnPauseSound) {
+        this.el.btnPauseSound.textContent = muted ? '🔇 Sound: OFF' : '🔊 Sound: ON';
+      }
+      if (this.el.btnSettingMute) {
+        this.el.btnSettingMute.textContent = muted ? 'OFF (Muted)' : 'ON';
+      }
+      if (this.el.inputVolume) {
+        this.el.inputVolume.value = Math.round(volume * 100);
+      }
+      if (this.el.labelVolume) {
+        this.el.labelVolume.textContent = `${Math.round(volume * 100)}%`;
+      }
+      if (this.el.btnSettingTips) {
+        this.el.btnSettingTips.textContent = showTips ? 'ON' : 'OFF';
+      }
+    }
+
+    renderLevelGrid() {
+      if (!this.el.levelsGrid) return;
+      this.el.levelsGrid.innerHTML = '';
+
+      for (const lvl of Levels.LEVELS) {
+        const unlocked = this.store.isUnlocked(lvl.id);
+        const record = this.store.data.completed[String(lvl.id)];
+        const card = document.createElement('article');
+        card.className = `level-card ${unlocked ? 'level-card--unlocked' : 'level-card--locked'}`;
+
+        const bestText = record
+          ? `Best: ${record.bestScore} pts (${record.rating})`
+          : unlocked
+          ? 'Not yet completed'
+          : 'Locked — complete previous level';
+
+        card.innerHTML = `
+          <div class="level-card__top">
+            <span class="eyebrow">LEVEL ${lvl.id}</span>
+            <span class="level-diff level-diff--${lvl.diffClass}">${lvl.difficulty}</span>
+          </div>
+          <h3>${lvl.title}</h3>
+          <p>${lvl.description}</p>
+          <div class="level-meta">
+            <span>👷 ${lvl.workers.length} Workers • 📋 ${lvl.tasks.length} Tasks</span>
+            <span>${lvl.timeLimit ? `⏱ ${lvl.timeLimit}s` : '♾ No Timer'}</span>
+          </div>
+          <div class="level-meta">
+            <span>${bestText}</span>
+          </div>
+        `;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = unlocked ? 'btn btn--primary' : 'btn btn--secondary';
+        btn.disabled = !unlocked;
+        btn.textContent = unlocked ? (record ? 'Replay Level' : 'Start Level') : '🔒 Locked';
+        btn.addEventListener('click', () => {
+          this.audio.playClick();
+          this.startLevel(lvl.id);
+        });
+        card.appendChild(btn);
+        this.el.levelsGrid.appendChild(card);
+      }
+    }
+
+    startLevel(levelId) {
+      this._lastStructureKey = '';
+      this.showScreen('game');
+      this.game.loadLevel(levelId);
+      this.updateHUD(true);
+    }
+
+    showToast(message, kind = 'info') {
+      const el = this.el.toastBanner;
+      if (!el) return;
+      el.textContent = message;
+      el.classList.remove('hidden', 'is-error', 'is-success');
+      if (kind === 'error') el.classList.add('is-error');
+      else if (kind === 'success') el.classList.add('is-success');
+
+      if (this.toastTimer) clearTimeout(this.toastTimer);
+      this.toastTimer = setTimeout(() => {
+        el.classList.add('hidden');
+      }, 2800);
+    }
+
+    showPauseOverlay() {
+      const pauseTitle = document.getElementById('pause-level-name');
+      if (pauseTitle && this.game.levelConfig) {
+        pauseTitle.textContent = `Level ${this.game.levelId}: ${this.game.levelConfig.title}`;
+      }
+      this.showOverlay('pause');
+    }
+
+    showVictoryOverlay(stats) {
+      this.store.recordCompletion(stats);
+      const isFinal = stats.levelId >= Levels.LEVELS.length;
+
+      document.getElementById('victory-badge').textContent = isFinal
+        ? 'MEGA PROJECT COMPLETE!'
+        : `LEVEL ${stats.levelId} COMPLETE`;
+      document.getElementById('victory-title').textContent = isFinal
+        ? 'All Construction Phases Delivered!'
+        : `${stats.levelTitle} Complete!`;
+      document.getElementById('victory-rating').textContent = stats.rating;
+      document.getElementById('victory-rating-label').textContent = stats.ratingLabel;
+      document.getElementById('victory-sub').textContent = stats.ratingSub;
+
+      document.getElementById('stat-tasks').textContent = `${stats.tasksCompleted}/${stats.totalTasks}`;
+      document.getElementById('stat-time').textContent = `${stats.timeTaken}s`;
+      document.getElementById('stat-workers').textContent = `${stats.workersUtilized}/${stats.totalWorkers}`;
+      document.getElementById('stat-materials').textContent = `${stats.materialsConsumed}`;
+      document.getElementById('stat-efficiency').textContent = `${stats.efficiency}%`;
+      document.getElementById('stat-score').textContent = `${stats.finalScore}`;
+
+      const nextBtn = document.getElementById('btn-next-level');
+      if (nextBtn) {
+        nextBtn.classList.toggle('hidden', isFinal);
+      }
+
+      this.showOverlay('victory');
+    }
+
+    showGameOverOverlay(info) {
+      document.getElementById('gameover-reason').textContent = info.reason;
+      const list = document.getElementById('gameover-missed');
+      list.innerHTML = '';
+      for (const name of info.missedTasks) {
+        const li = document.createElement('li');
+        li.textContent = name;
+        list.appendChild(li);
+      }
+      document.getElementById('gameover-shortage').textContent = info.shortageReport;
+      this.showOverlay('gameover');
+    }
+
+    /**
+     * Updates top HUD metrics every frame and rebuilds side-panel cards only when structure changes
+     * so interactive buttons never get destroyed mid-click.
+     */
+    updateHUD(forceRebuild = false) {
+      const snap = this.game.getSnapshot();
+      if (!snap) return;
+
+      this.el.hudLevel.textContent = `${snap.levelId}: ${snap.levelTitle}`;
+      this.el.hudProgress.textContent = `${snap.overallProgress}%`;
+      this.el.hudWorkers.textContent = `Avail: ${snap.workersSummary.available} | Busy: ${snap.workersSummary.assigned} | Done: ${snap.workersSummary.completedTasks}/${snap.tasks.length}`;
+      this.el.hudScore.textContent = `${snap.score}`;
+      this.el.hudEfficiency.textContent = `${snap.efficiency}%`;
+
+      // Timer display
+      this.el.hudTimerPill.classList.remove('is-warning', 'is-critical');
+      if (snap.timeRemaining === null) {
+        this.el.hudTimer.textContent = 'NO LIMIT';
+      } else {
+        const secs = Math.ceil(snap.timeRemaining);
+        const mins = Math.floor(secs / 60);
+        const rem = secs % 60;
+        this.el.hudTimer.textContent = `${mins}:${String(rem).padStart(2, '0')}`;
+        if (secs <= 15) this.el.hudTimerPill.classList.add('is-critical');
+        else if (secs <= 35) this.el.hudTimerPill.classList.add('is-warning');
+      }
+
+      // Tutorial banner
+      if (this.store.data.settings.showTips && snap.tutorialMessage) {
+        this.el.tutorialBanner.classList.remove('hidden');
+        this.el.tutorialText.textContent = snap.tutorialMessage;
+      } else {
+        this.el.tutorialBanner.classList.add('hidden');
+      }
+
+      // Delivery countdown badge
+      if (snap.nextDelivery) {
+        this.el.deliveryCountdown.classList.remove('hidden');
+        this.el.deliveryCountdown.textContent = `Next Delivery: ${Math.ceil(
+          snap.nextDelivery.secondsRemaining
+        )}s`;
+      } else {
+        const activeTruck = this.game.resourceManager.deliveries.find(
+          (d) => d.status === 'arriving' || d.status === 'at_depot'
+        );
+        if (activeTruck) {
+          this.el.deliveryCountdown.classList.remove('hidden');
+          this.el.deliveryCountdown.textContent = '🚚 Truck at Depot!';
+        } else {
+          this.el.deliveryCountdown.classList.add('hidden');
+        }
+      }
+
+      this.el.crewSummary.textContent = `${snap.workersSummary.assigned}/${snap.workersSummary.total} Busy`;
+      this.el.tasksSummary.textContent = `${snap.workersSummary.completedTasks}/${snap.tasks.length} Done`;
+
+      // Structure key for side-panel rebuilds (changes only on selection, status, inventory, or assignment changes)
+      const structureKey = [
+        snap.levelId,
+        snap.selectedWorkerId,
+        snap.selectedTaskId,
+        snap.selectedMaterial,
+        Object.values(snap.inventory).join(','),
+        snap.workers.map((w) => `${w.id}:${w.assignedTaskId}:${w.state}`).join('|'),
+        snap.tasks
+          .map(
+            (t) =>
+              `${t.id}:${t.status}:${Object.values(t.allocatedMaterials).join(',')}`
+          )
+          .join('|'),
+      ].join('::');
+
+      if (forceRebuild || structureKey !== this._lastStructureKey) {
+        this._lastStructureKey = structureKey;
+        this._renderWorkersPanel(snap);
+        this._renderMaterialsPanel(snap);
+        this._renderTasksPanel(snap);
+      } else {
+        // Lightweight in-place progress & deadline updates
+        this._updateTaskProgressInPlace(snap);
+      }
+    }
+
+    _renderWorkersPanel(snap) {
+      this.el.workerList.innerHTML = '';
+      for (const w of snap.workers) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `worker-chip ${w.id === snap.selectedWorkerId ? 'is-selected' : ''}`;
+        const assignedTask = w.assignedTaskId
+          ? this.game.taskManager.getById(w.assignedTaskId)
+          : null;
+        const sub = assignedTask
+          ? w.state === 'blocked'
+            ? `Blocked (${assignedTask.name})`
+            : `→ ${assignedTask.name}`
+          : `Idle • ${w.workSpeed}x spd`;
+        btn.innerHTML = `
+          <div class="worker-chip__top">
+            <span>👷 ${w.name}</span>
+            <span>${w.isAssigned() ? '●' : '○'}</span>
+          </div>
+          <div class="worker-chip__sub">${sub}</div>
+        `;
+        btn.addEventListener('click', () => {
+          if (snap.selectedWorkerId === w.id && w.isAssigned()) {
+            this.game.unassignWorker(w.id);
+          } else {
+            this.game.selectWorker(w.id);
+          }
+        });
+        this.el.workerList.appendChild(btn);
+      }
+    }
+
+    _renderMaterialsPanel(snap) {
+      this.el.materialInventory.innerHTML = '';
+      for (const type of Resources.MATERIAL_TYPES) {
+        const meta = Resources.MATERIAL_META[type];
+        const qty = snap.inventory[type] || 0;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `mat-btn ${qty <= 0 ? 'is-empty' : ''} ${
+          snap.selectedMaterial === type ? 'is-selected' : ''
+        }`;
+        btn.innerHTML = `<span>${meta.icon} ${meta.name}</span><strong>${qty}</strong>`;
+        btn.addEventListener('click', () => {
+          this.game.selectMaterial(type);
+        });
+        this.el.materialInventory.appendChild(btn);
+      }
+      const selTask = snap.selectedTaskId
+        ? this.game.taskManager.getById(snap.selectedTaskId)
+        : null;
+      this.el.materialHint.textContent = selTask
+        ? `Click a material above to allocate to "${selTask.name}".`
+        : 'Select a task below, then click materials to allocate.';
+    }
+
+    _renderTasksPanel(snap) {
+      this.el.taskList.innerHTML = '';
+      for (const t of snap.tasks) {
+        const card = document.createElement('div');
+        const isSel = t.id === snap.selectedTaskId;
+        card.className = `task-item ${isSel ? 'is-selected' : ''} ${
+          t.status === 'completed'
+            ? 'is-done'
+            : t.status === 'locked'
+            ? 'is-locked'
+            : t.status === 'failed'
+            ? 'is-failed'
+            : ''
+        }`;
+        card.dataset.taskId = t.id;
+
+        const assigned = this.game.workerManager.getAssignedToTask(t.id).length;
+        const matParts = [];
+        for (const m of Resources.MATERIAL_TYPES) {
+          const req = t.requiredMaterials[m] || 0;
+          if (req > 0) {
+            const alloc = t.allocatedMaterials[m] || 0;
+            matParts.push(`${Resources.MATERIAL_META[m].short} ${alloc}/${req}`);
+          }
+        }
+
+        const deadlineText =
+          t.deadline !== null && t.status !== 'completed'
+            ? `⏱ ${Math.ceil(t.getDeadlineRemaining(snap.elapsedTime))}s`
+            : t.status === 'completed'
+            ? '✓ Done'
+            : 'No Limit';
+
+        card.innerHTML = `
+          <div class="task-item__head">
+            <span class="task-item__title">${t.name}</span>
+            <span class="prio-tag prio-tag--${t.priority.toLowerCase()}">${t.priority}</span>
+          </div>
+          <div class="task-item__meta">
+            <span>👷 ${assigned}/${t.requiredWorkers} Workers</span>
+            <span class="js-task-deadline">${deadlineText}</span>
+          </div>
+          <div class="task-item__mats">${matParts.join(' • ')}</div>
+          <div class="task-progress-bar">
+            <div class="task-progress-fill js-task-fill" style="width:${t.progress.toFixed(1)}%"></div>
+          </div>
+        `;
+
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('button')) return;
+          this.game.selectTask(t.id);
+        });
+
+        // Action buttons for active unlocked tasks
+        if (t.status !== 'completed' && t.status !== 'locked' && t.status !== 'failed') {
+          const actions = document.createElement('div');
+          actions.className = 'task-item__actions';
+
+          if (!t.hasAllMaterials()) {
+            const allocBtn = document.createElement('button');
+            allocBtn.type = 'button';
+            allocBtn.className = 'btn btn--sm btn--accent';
+            allocBtn.textContent = 'Allocate Materials';
+            allocBtn.addEventListener('click', () => {
+              this.game.selectedTaskId = t.id;
+              this.game.allocateAllForTask(t.id, false);
+            });
+            actions.appendChild(allocBtn);
+          }
+
+          if (snap.selectedWorkerId && assigned < t.requiredWorkers) {
+            const assignBtn = document.createElement('button');
+            assignBtn.type = 'button';
+            assignBtn.className = 'btn btn--sm btn--primary';
+            assignBtn.textContent = 'Assign Worker';
+            assignBtn.addEventListener('click', () => {
+              this.game.assignWorkerToTask(snap.selectedWorkerId, t.id);
+              this.game.selectedWorkerId = null;
+            });
+            actions.appendChild(assignBtn);
+          }
+
+          if (
+            t.progress === 0 &&
+            Object.values(t.allocatedMaterials).some((v) => v > 0)
+          ) {
+            const reclaimBtn = document.createElement('button');
+            reclaimBtn.type = 'button';
+            reclaimBtn.className = 'btn btn--sm btn--ghost';
+            reclaimBtn.textContent = 'Reclaim';
+            reclaimBtn.title = 'Reclaim unstarted materials (15% handling loss)';
+            reclaimBtn.addEventListener('click', () => {
+              this.game.reclaimTaskMaterials(t.id);
+            });
+            actions.appendChild(reclaimBtn);
+          }
+
+          if (actions.children.length > 0) {
+            card.appendChild(actions);
+          }
+        }
+
+        this.el.taskList.appendChild(card);
+      }
+    }
+
+    _updateTaskProgressInPlace(snap) {
+      for (const t of snap.tasks) {
+        const card = this.el.taskList.querySelector(`[data-task-id="${t.id}"]`);
+        if (!card) continue;
+        const fill = card.querySelector('.js-task-fill');
+        if (fill) fill.style.width = `${t.progress.toFixed(1)}%`;
+        const dl = card.querySelector('.js-task-deadline');
+        if (dl && t.deadline !== null && t.status !== 'completed') {
+          dl.textContent = `⏱ ${Math.ceil(t.getDeadlineRemaining(snap.elapsedTime))}s`;
+        }
+      }
+    }
+  }
+
+  ns.UI = {
+    ProgressStore,
+    GameUI,
+  };
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = ns.UI;
+  }
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -1,0 +1,260 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+const Collision = require('../js/collision.js');
+const Resources = require('../js/resources.js');
+const Workers = require('../js/workers.js');
+const Tasks = require('../js/tasks.js');
+const Levels = require('../js/levels.js');
+const { ConstructionGame } = require('../js/game.js');
+const { ProgressStore } = require('../js/ui.js');
+
+function createBotPlaythrough(levelId) {
+  const game = new ConstructionGame({ headless: true });
+  game.loadLevel(levelId);
+
+  const maxSteps = 2600; // up to 260s at 0.1s per step
+  const dt = 0.1;
+
+  for (let step = 0; step < maxSteps; step++) {
+    if (game.status === 'victory' || game.status === 'gameover') break;
+
+    // 1. Unload any arrived delivery trucks immediately (or let auto-unload handle)
+    for (const del of game.resourceManager.deliveries) {
+      if (del.status === 'at_depot') {
+        game.resourceManager.unloadDeliveryNow(del.id);
+      }
+    }
+
+    // 2. Engage traffic gates if any moving blocker is near a worker or task
+    for (const eq of game.equipment) {
+      if (eq.kind === 'mixer' || eq.kind === 'crane_boost') {
+        if (!eq.engaged && eq.cooldown <= 0) {
+          game.activateEquipment(eq.id);
+        }
+      }
+    }
+
+    // 3. Sort unlocked incomplete tasks by earliest deadline / priority
+    const activeTasks = game.taskManager.tasks
+      .filter((t) => t.status !== 'completed' && t.status !== 'locked' && t.status !== 'failed')
+      .sort((a, b) => (a.deadline || 9999) - (b.deadline || 9999));
+
+    // Allocate materials to active tasks (prioritizing earliest deadline)
+    for (const t of activeTasks) {
+      if (!t.hasAllMaterials()) {
+        game.allocateAllForTask(t.id, false);
+      }
+    }
+
+    // Assign idle workers to tasks that have materials (or can start soon)
+    for (const t of activeTasks) {
+      const assigned = game.workerManager.getAssignedToTask(t.id);
+      if (assigned.length >= t.requiredWorkers) continue;
+
+      const idleWorkers = game.workerManager.workers.filter((w) => !w.isAssigned());
+      for (const w of idleWorkers) {
+        if (game.workerManager.getAssignedToTask(t.id).length >= t.requiredWorkers) break;
+        game.assignWorkerToTask(w.id, t.id);
+      }
+    }
+
+    // If a high-urgency task has materials and needs workers while another task lacks materials, reassign!
+    for (const t of activeTasks) {
+      if (!t.hasAllMaterials()) continue;
+      const assigned = game.workerManager.getAssignedToTask(t.id);
+      if (assigned.length < t.requiredWorkers) {
+        const donor = game.workerManager.workers.find((w) => {
+          if (!w.isAssigned() || w.assignedTaskId === t.id) return false;
+          const wt = game.taskManager.getById(w.assignedTaskId);
+          return wt && !wt.hasAllMaterials();
+        });
+        if (donor) {
+          game.assignWorkerToTask(donor.id, t.id);
+        }
+      }
+    }
+
+    game.step(dt);
+  }
+
+  return game;
+}
+
+test('Workers cannot be assigned to multiple tasks simultaneously when reassign is disabled and always hold at most one taskId', () => {
+  const wm = new Workers.WorkerManager([
+    { id: 'w1', name: 'Alex', x: 50, y: 50 },
+  ]);
+  const t1 = new Tasks.Task({ id: 't1', name: 'Task 1', x: 200, y: 200, requiredWorkers: 1 });
+  const t2 = new Tasks.Task({ id: 't2', name: 'Task 2', x: 300, y: 200, requiredWorkers: 1 });
+
+  const r1 = wm.assignWorker('w1', t1, 0, false);
+  assert.equal(r1.ok, true);
+  assert.equal(wm.getById('w1').assignedTaskId, 't1');
+
+  const r2 = wm.assignWorker('w1', t2, 0, false);
+  assert.equal(r2.ok, false);
+  assert.equal(wm.getById('w1').assignedTaskId, 't1');
+
+  // Reassignment works cleanly when enabled
+  const r3 = wm.assignWorker('w1', t2, 0, true);
+  assert.equal(r3.ok, true);
+  assert.equal(r3.reassignedFrom, 't1');
+  assert.equal(wm.getById('w1').assignedTaskId, 't2');
+  assert.equal(wm.getAssignedToTask('t1').length, 0);
+  assert.equal(wm.getAssignedToTask('t2').length, 1);
+});
+
+test('Material quantities deduct properly and insufficient materials block task execution', () => {
+  const rm = new Resources.ResourceManager({ bricks: 10, cement: 5, steel: 0, planks: 0 });
+  const task = new Tasks.Task({
+    id: 't-wall',
+    name: 'Wall',
+    x: 200,
+    y: 200,
+    requiredWorkers: 1,
+    requiredMaterials: { bricks: 20, cement: 5 },
+    duration: 10,
+  });
+
+  const strictAttempt = rm.allocateAllForTask(task, true);
+  assert.equal(strictAttempt.ok, false);
+  assert.equal(rm.getAvailable('bricks'), 10);
+  assert.equal(task.hasAllMaterials(), false);
+
+  // Partial allocation deducts only available stock
+  const partialAttempt = rm.allocateAllForTask(task, false);
+  assert.equal(partialAttempt.ok, false);
+  assert.equal(rm.getAvailable('bricks'), 0);
+  assert.equal(rm.getAvailable('cement'), 0);
+  assert.equal(task.allocatedMaterials.bricks, 10);
+  assert.equal(task.hasAllMaterials(), false);
+
+  // Task progress must NOT advance when materials are insufficient
+  const wm = new Workers.WorkerManager([{ id: 'w1', name: 'A', x: 200, y: 200 }]);
+  wm.assignWorker('w1', task);
+  const tm = new Tasks.TaskManager([task]);
+  tm.tasks[0].allocatedMaterials = { ...task.allocatedMaterials };
+  tm.update(2, 2, wm, [], {});
+  assert.equal(tm.tasks[0].progress, 0);
+});
+
+test('Task dependencies unlock sequentially and deadlines trigger Game Over when missed', () => {
+  const game = new ConstructionGame({ headless: true });
+  game.loadLevel(2);
+
+  const foundation = game.taskManager.getById('t2-foundation');
+  const concrete = game.taskManager.getById('t2-concrete');
+  assert.equal(foundation.status, 'pending');
+  assert.equal(concrete.status, 'locked');
+
+  // Step past foundation deadline (55s) without completing it
+  for (let i = 0; i < 570; i++) {
+    game.step(0.1);
+    if (game.status === 'gameover') break;
+  }
+
+  assert.equal(game.status, 'gameover');
+  assert.ok(game.failureInfo.reason.includes('Foundation Prep'));
+});
+
+test('Collision detection prevents workers from overlapping static obstacles and moving vehicles', () => {
+  const worker = new Workers.Worker({ id: 'w1', name: 'Test', x: 100, y: 100, radius: 15, moveSpeed: 150 });
+  const wall = { x: 120, y: 80, width: 40, height: 80 };
+  const truck = new Collision.MovingBlocker({
+    id: 'trk',
+    kind: 'truck',
+    label: 'Dump Truck',
+    x: 200,
+    y: 100,
+    width: 44,
+    height: 60,
+    speed: 0,
+  });
+
+  // Move worker directly into static obstacle
+  worker.setTarget(250, 100);
+  for (let i = 0; i < 30; i++) {
+    worker.update(0.05, [wall], [], { minX: 0, maxX: 800, minY: 0, maxY: 600 }, null);
+    assert.equal(Collision.circleIntersectsRect(worker.x, worker.y, worker.radius - 0.5, wall), false);
+  }
+
+  // Place worker adjacent to moving truck and ensure it reports blocked without penetrating
+  worker.x = 165;
+  worker.y = 100;
+  worker.setTarget(240, 100);
+  worker.update(0.05, [], [truck], { minX: 0, maxX: 800, minY: 0, maxY: 600 }, null);
+  assert.equal(worker.state, 'blocked');
+  assert.equal(Collision.circleIntersectsRect(worker.x, worker.y, worker.radius - 0.5, truck.getRect()), false);
+});
+
+test('Material deliveries update inventory and shortage events reduce stock', () => {
+  const rm = new Resources.ResourceManager(
+    { bricks: 10, cement: 10, steel: 20, planks: 10 },
+    [{ id: 'd1', label: 'Truck 1', triggerTime: 5, materials: { bricks: 25, steel: 15 }, unloadDuration: 2 }],
+    [{ id: 's1', triggerTime: 3, material: 'steel', amount: 6, message: 'Steel shortage' }]
+  );
+
+  let shortageSeen = false;
+  let deliveredSeen = false;
+  for (let t = 0; t <= 12; t += 0.2) {
+    rm.update(0.2, t, {
+      onShortage: () => { shortageSeen = true; },
+      onDeliveryComplete: () => { deliveredSeen = true; },
+    });
+  }
+
+  assert.equal(shortageSeen, true);
+  assert.equal(deliveredSeen, true);
+  assert.equal(rm.getAvailable('bricks'), 35);
+  assert.equal(rm.getAvailable('steel'), 29); // 20 - 6 + 15
+});
+
+test('Restart resets complete level state and ProgressStore unlocks levels sequentially', () => {
+  const game = new ConstructionGame({ headless: true });
+  game.loadLevel(1);
+  game.allocateAllForTask('t1-foundation', true);
+  game.assignWorkerToTask('w1', 't1-foundation');
+  for (let i = 0; i < 40; i++) game.step(0.1);
+  assert.ok(game.elapsedTime > 3);
+  assert.ok(game.taskManager.getById('t1-foundation').progress > 0);
+
+  game.restart();
+  assert.equal(game.elapsedTime, 0);
+  assert.equal(game.score, 0);
+  assert.equal(game.taskManager.getById('t1-foundation').progress, 0);
+  assert.equal(game.workerManager.getById('w1').assignedTaskId, null);
+
+  // Mock localStorage for ProgressStore
+  const mem = {};
+  const mockStorage = {
+    getItem: (k) => (k in mem ? mem[k] : null),
+    setItem: (k, v) => { mem[k] = v; },
+  };
+  const store = new ProgressStore(mockStorage);
+  assert.equal(store.isUnlocked(1), true);
+  assert.equal(store.isUnlocked(2), false);
+
+  store.recordCompletion({ levelId: 1, finalScore: 1650, rating: 'A', timeTaken: 25 });
+  assert.equal(store.isUnlocked(2), true);
+  assert.equal(store.isUnlocked(3), false);
+
+  const reloaded = new ProgressStore(mockStorage);
+  assert.equal(reloaded.isUnlocked(2), true);
+  assert.equal(reloaded.data.completed['1'].bestScore, 1650);
+});
+
+test('All four levels (1, 2, 3, and 4) are fully playable and winnable within deadlines', () => {
+  for (const levelId of [1, 2, 3, 4]) {
+    const game = createBotPlaythrough(levelId);
+    assert.equal(
+      game.status,
+      'victory',
+      `Expected Level ${levelId} to reach victory, got ${game.status} (${game.failureInfo ? game.failureInfo.reason : 'incomplete'}) at t=${game.elapsedTime.toFixed(1)}s`
+    );
+    assert.ok(game.victoryStats.finalScore > 500);
+    assert.equal(game.victoryStats.tasksCompleted, Levels.getLevelConfig(levelId).tasks.length);
+  }
+});

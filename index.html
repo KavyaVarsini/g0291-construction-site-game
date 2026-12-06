@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G0291: Construction Site</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%231F2933'/><path d='M6 20h20v3H6z' fill='%23F5B700'/><path d='M8 20a8 8 0 0 1 16 0z' fill='%23F5B700'/><rect x='14' y='9' width='4' height='6' fill='%23F26419'/></svg>" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- ==================== MAIN MENU ==================== -->
+    <section id="screen-menu" class="screen screen--active" aria-label="Main Menu">
+      <div class="menu-backdrop">
+        <div class="hazard-ribbon hazard-ribbon--top"></div>
+        <div class="menu-card">
+          <div class="game-badge">GAME ID: G0291 • SIMULATION</div>
+          <div class="logo-lockup">
+            <svg class="logo-crane" viewBox="0 0 84 84" aria-hidden="true">
+              <rect x="10" y="70" width="64" height="8" rx="2" fill="#3E4C59" />
+              <rect x="22" y="20" width="10" height="52" fill="#F5B700" stroke="#1F2933" stroke-width="2" />
+              <path d="M22 30 L32 40 M32 30 L22 40 M22 44 L32 54 M32 44 L22 54 M22 58 L32 68 M32 58 L22 68" stroke="#1F2933" stroke-width="2" />
+              <polygon points="8,18 76,18 72,26 12,26" fill="#F26419" stroke="#1F2933" stroke-width="2" />
+              <line x1="27" y1="8" x2="68" y2="18" stroke="#1F2933" stroke-width="2.5" />
+              <line x1="27" y1="8" x2="12" y2="18" stroke="#1F2933" stroke-width="2.5" />
+              <rect x="12" y="20" width="10" height="9" fill="#52606D" stroke="#1F2933" stroke-width="1.5" />
+              <line x1="60" y1="26" x2="60" y2="48" stroke="#1F2933" stroke-width="2" />
+              <rect x="52" y="48" width="16" height="12" rx="1.5" fill="#1D6FA5" stroke="#1F2933" stroke-width="2" />
+            </svg>
+            <div>
+              <h1 class="game-title">CONSTRUCTION SITE</h1>
+              <p class="game-subtitle">Workforce, Materials &amp; Site Logistics Simulator</p>
+            </div>
+          </div>
+
+          <div class="menu-actions">
+            <button id="btn-play" class="btn btn--primary btn--lg" type="button">
+              <span class="btn-icon">▶</span> Play Campaign
+            </button>
+            <button id="btn-level-select" class="btn btn--secondary" type="button">
+              <span>🗺</span> Level Selection
+            </button>
+            <button id="btn-how-to-play" class="btn btn--secondary" type="button">
+              <span>📘</span> How to Play
+            </button>
+            <button id="btn-settings" class="btn btn--secondary" type="button">
+              <span>⚙</span> Settings &amp; Audio
+            </button>
+          </div>
+
+          <div class="menu-footer">
+            <button id="btn-menu-sound" class="btn btn--chip" type="button" aria-pressed="false">
+              🔊 Sound: ON
+            </button>
+            <span class="menu-tip">Controls: Mouse + WASD/Arrows • Space • E • R • Esc</span>
+          </div>
+        </div>
+        <div class="hazard-ribbon hazard-ribbon--bottom"></div>
+      </div>
+    </section>
+
+    <!-- ==================== LEVEL SELECTION ==================== -->
+    <section id="screen-levels" class="screen" aria-label="Level Selection">
+      <div class="panel-page">
+        <header class="page-header">
+          <div>
+            <span class="eyebrow">PROJECT BLUEPRINTS</span>
+            <h2>Select Construction Phase</h2>
+          </div>
+          <button id="btn-levels-back" class="btn btn--ghost" type="button">← Back to Menu</button>
+        </header>
+        <div id="levels-grid" class="levels-grid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== HOW TO PLAY ==================== -->
+    <section id="screen-howto" class="screen" aria-label="How to Play">
+      <div class="panel-page panel-page--scroll">
+        <header class="page-header">
+          <div>
+            <span class="eyebrow">SITE FOREMAN HANDBOOK</span>
+            <h2>How to Play</h2>
+          </div>
+          <button id="btn-howto-back" class="btn btn--ghost" type="button">← Back to Menu</button>
+        </header>
+
+        <div class="guide-grid">
+          <article class="guide-card">
+            <h3>1. Assign Workers</h3>
+            <p>Click any available worker on the site (or in the Crew Roster) to select them, then click an unlocked construction task to send them there. Workers cannot work on two tasks at once, and you can reassign them mid-job when priorities shift.</p>
+          </article>
+          <article class="guide-card">
+            <h3>2. Allocate Materials</h3>
+            <p>Every task requires exact quantities of <strong>Bricks</strong>, <strong>Cement</strong>, <strong>Steel</strong>, and <strong>Planks</strong>. Select a task and allocate materials from the Site Inventory before construction can begin. Watch for delivery trucks in Levels 3 &amp; 4!</p>
+          </article>
+          <article class="guide-card">
+            <h3>3. Dependencies &amp; Deadlines</h3>
+            <p>Locked tasks depend on earlier phases (e.g., Foundation before Walls). Keep an eye on each task's deadline bar and the master countdown timer. Finishing early yields speed &amp; efficiency bonuses.</p>
+          </article>
+          <article class="guide-card">
+            <h3>4. Hazards &amp; Equipment</h3>
+            <p>Moving trucks, forklifts, and dynamic roadblocks collide with workers and slow access. Click or press <strong>E</strong> near <strong>Traffic Gates</strong>, <strong>Concrete Mixers / Cranes</strong>, or <strong>Delivery Trucks</strong> to manage traffic and boost efficiency.</p>
+          </article>
+        </div>
+
+        <div class="controls-legend">
+          <h3>Keyboard &amp; Mouse Controls</h3>
+          <div class="legend-items">
+            <div><kbd>Left Click</kbd> Select worker, task, material, or equipment</div>
+            <div><kbd>Right Click</kbd> Quick-unassign selected worker / clear selection</div>
+            <div><kbd>W A S D</kbd> / <kbd>Arrows</kbd> Move Site Cursor across the map</div>
+            <div><kbd>Space</kbd> Select or Assign at Site Cursor</div>
+            <div><kbd>E</kbd> Interact (Allocate materials / Unload truck / Toggle equipment)</div>
+            <div><kbd>1</kbd>–<kbd>4</kbd> Quick-select material or worker</div>
+            <div><kbd>R</kbd> Instant Restart Level</div>
+            <div><kbd>Esc</kbd> Pause / Resume</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SETTINGS ==================== -->
+    <section id="screen-settings" class="screen" aria-label="Settings">
+      <div class="panel-page panel-page--narrow">
+        <header class="page-header">
+          <div>
+            <span class="eyebrow">SITE PREFERENCES</span>
+            <h2>Settings</h2>
+          </div>
+          <button id="btn-settings-back" class="btn btn--ghost" type="button">← Back</button>
+        </header>
+
+        <div class="settings-list">
+          <div class="setting-row">
+            <div>
+              <strong>Master Sound Effects</strong>
+              <p>Web Audio synthesized site sounds, horns, and alerts</p>
+            </div>
+            <button id="btn-setting-mute" class="btn btn--secondary" type="button">ON</button>
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong>Audio Volume</strong>
+              <p>Adjust synthesized audio output level</p>
+            </div>
+            <div class="slider-wrap">
+              <input id="input-volume" type="range" min="0" max="100" value="65" />
+              <span id="label-volume">65%</span>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong>Guided Tooltips</strong>
+              <p>Show contextual tips and tutorial banners on site</p>
+            </div>
+            <button id="btn-setting-tips" class="btn btn--secondary" type="button">ON</button>
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong>Reset Campaign Progress</strong>
+              <p>Clear saved scores, ratings, and unlocked levels</p>
+            </div>
+            <button id="btn-reset-progress" class="btn btn--danger" type="button">Reset Save</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== IN-GAME SCREEN ==================== -->
+    <section id="screen-game" class="screen" aria-label="Gameplay">
+      <!-- Top HUD Bar -->
+      <header class="hud-bar">
+        <div class="hud-group">
+          <div class="hud-pill hud-pill--level">
+            <span class="hud-label">LEVEL</span>
+            <strong id="hud-level">1: Construction Basics</strong>
+          </div>
+          <div class="hud-pill">
+            <span class="hud-label">PROGRESS</span>
+            <strong id="hud-progress">0%</strong>
+          </div>
+          <div class="hud-pill">
+            <span class="hud-label">WORKERS</span>
+            <strong id="hud-workers">Avail: 2 | Busy: 0 | Done: 0</strong>
+          </div>
+        </div>
+
+        <div class="hud-group">
+          <div id="hud-timer-pill" class="hud-pill hud-pill--timer">
+            <span class="hud-label">TIME LEFT</span>
+            <strong id="hud-timer">NO LIMIT</strong>
+          </div>
+          <div class="hud-pill">
+            <span class="hud-label">SCORE</span>
+            <strong id="hud-score">0</strong>
+          </div>
+          <div class="hud-pill">
+            <span class="hud-label">EFFICIENCY</span>
+            <strong id="hud-efficiency">100%</strong>
+          </div>
+        </div>
+
+        <div class="hud-actions">
+          <button id="btn-hud-sound" class="btn btn--icon" type="button" title="Toggle Sound">🔊</button>
+          <button id="btn-hud-restart" class="btn btn--icon" type="button" title="Restart Level (R)">↻</button>
+          <button id="btn-hud-pause" class="btn btn--icon" type="button" title="Pause (Esc)">⏸</button>
+        </div>
+      </header>
+
+      <!-- Main Workspace: Canvas + Right Command Sidebar -->
+      <div class="game-layout">
+        <div class="canvas-stage">
+          <canvas id="game-canvas" width="1060" height="620"></canvas>
+
+          <!-- Tutorial / Event Banner -->
+          <div id="tutorial-banner" class="tutorial-banner hidden" role="status">
+            <span class="tutorial-tag">FOREMAN GUIDE</span>
+            <span id="tutorial-text"></span>
+          </div>
+
+          <!-- Toast Notification -->
+          <div id="toast-banner" class="toast-banner hidden" role="alert"></div>
+        </div>
+
+        <aside class="side-panel" aria-label="Site Command Panel">
+          <!-- Selected Worker / Crew Roster -->
+          <section class="cmd-card">
+            <div class="cmd-card__head">
+              <h3>Crew Roster</h3>
+              <span id="crew-summary" class="badge">0/2 Busy</span>
+            </div>
+            <div id="worker-list" class="worker-list"></div>
+          </section>
+
+          <!-- Material Inventory -->
+          <section class="cmd-card">
+            <div class="cmd-card__head">
+              <h3>Material Inventory</h3>
+              <span id="delivery-countdown" class="badge badge--blue hidden">Next Delivery: --s</span>
+            </div>
+            <div id="material-inventory" class="material-grid"></div>
+            <p class="cmd-hint" id="material-hint">Select a task below, then click materials or Allocate All.</p>
+          </section>
+
+          <!-- Active Tasks & Selected Task Controls -->
+          <section class="cmd-card cmd-card--tasks">
+            <div class="cmd-card__head">
+              <h3>Construction Tasks</h3>
+              <span id="tasks-summary" class="badge">0/2 Done</span>
+            </div>
+            <div id="task-list" class="task-list"></div>
+          </section>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== OVERLAYS (PAUSE / WIN / LOSS) ==================== -->
+    <div id="overlay-pause" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="Paused">
+      <div class="modal-box">
+        <div class="hazard-strip"></div>
+        <h2>SITE PAUSED</h2>
+        <p id="pause-level-name" class="modal-sub">Level 1</p>
+        <div class="modal-actions">
+          <button id="btn-resume" class="btn btn--primary" type="button">▶ Resume Work</button>
+          <button id="btn-pause-restart" class="btn btn--secondary" type="button">↻ Restart Level</button>
+          <button id="btn-pause-sound" class="btn btn--secondary" type="button">🔊 Sound: ON</button>
+          <button id="btn-pause-levels" class="btn btn--ghost" type="button">🗺 Level Selection</button>
+          <button id="btn-pause-menu" class="btn btn--ghost" type="button">🏠 Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="overlay-victory" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="Level Complete">
+      <div class="modal-box modal-box--wide">
+        <div class="hazard-strip"></div>
+        <div id="victory-badge" class="eyebrow">PHASE COMPLETE</div>
+        <h2 id="victory-title">Level Completed!</h2>
+        <div class="rating-banner">
+          <div class="rating-grade" id="victory-rating">A</div>
+          <div>
+            <div class="rating-label" id="victory-rating-label">Master Builder</div>
+            <div class="rating-sub" id="victory-sub">Project delivered safely and on schedule.</div>
+          </div>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-box"><span>Tasks Completed</span><strong id="stat-tasks">0/0</strong></div>
+          <div class="stat-box"><span>Time Taken</span><strong id="stat-time">0s</strong></div>
+          <div class="stat-box"><span>Workers Utilized</span><strong id="stat-workers">0/0</strong></div>
+          <div class="stat-box"><span>Materials Consumed</span><strong id="stat-materials">0</strong></div>
+          <div class="stat-box"><span>Efficiency</span><strong id="stat-efficiency">100%</strong></div>
+          <div class="stat-box stat-box--highlight"><span>Final Score</span><strong id="stat-score">0</strong></div>
+        </div>
+        <div class="modal-actions modal-actions--row">
+          <button id="btn-next-level" class="btn btn--primary" type="button">Next Level →</button>
+          <button id="btn-victory-replay" class="btn btn--secondary" type="button">↻ Replay</button>
+          <button id="btn-victory-levels" class="btn btn--ghost" type="button">🗺 Levels</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="overlay-gameover" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="Project Failed">
+      <div class="modal-box modal-box--wide">
+        <div class="hazard-strip hazard-strip--danger"></div>
+        <div class="eyebrow eyebrow--danger">PROJECT HALTED</div>
+        <h2>Construction Failed</h2>
+        <p id="gameover-reason" class="failure-reason">Deadline missed before all critical tasks completed.</p>
+        <div class="failure-details">
+          <div>
+            <h4>Missed / Incomplete Tasks</h4>
+            <ul id="gameover-missed"></ul>
+          </div>
+          <div>
+            <h4>Resource &amp; Site Report</h4>
+            <p id="gameover-shortage"></p>
+          </div>
+        </div>
+        <div class="modal-actions modal-actions--row">
+          <button id="btn-retry" class="btn btn--primary" type="button">↻ Retry Level</button>
+          <button id="btn-gameover-levels" class="btn btn--secondary" type="button">🗺 Level Selection</button>
+          <button id="btn-gameover-menu" class="btn btn--ghost" type="button">🏠 Main Menu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Modules (order matters for browser script loading) -->
+  <script src="js/audio.js"></script>
+  <script src="js/collision.js"></script>
+  <script src="js/resources.js"></script>
+  <script src="js/workers.js"></script>
+  <script src="js/tasks.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
