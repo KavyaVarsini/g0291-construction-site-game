@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>G0291: Construction Site</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%231F2933'/><path d='M6 20h20v3H6z' fill='%23F5B700'/><path d='M8 20a8 8 0 0 1 16 0z' fill='%23F5B700'/><rect x='14' y='9' width='4' height='6' fill='%23F26419'/></svg>" />
   <link rel="stylesheet" href="style.css" />
@@ -214,12 +214,18 @@
 
           <!-- Tutorial / Event Banner -->
           <div id="tutorial-banner" class="tutorial-banner hidden" role="status">
-            <span class="tutorial-tag">FOREMAN GUIDE</span>
+            <span class="tutorial-tag">GUIDE</span>
             <span id="tutorial-text"></span>
+            <button id="btn-dismiss-tip" class="tutorial-close" type="button" aria-label="Dismiss guide">✕</button>
           </div>
 
           <!-- Toast Notification -->
           <div id="toast-banner" class="toast-banner hidden" role="alert"></div>
+        </div>
+
+        <div id="selection-banner" class="selection-banner hidden" role="status">
+          <span id="selection-text"></span>
+          <button id="btn-clear-selection" class="btn btn--sm btn--ghost" type="button">Clear</button>
         </div>
 
         <aside class="side-panel" aria-label="Site Command Panel">

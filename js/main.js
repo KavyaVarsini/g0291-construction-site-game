@@ -177,20 +177,88 @@
     ui.showScreen('menu');
   });
 
-  // ==================== CANVAS POINTER INTERACTION ====================
+  // ==================== CANVAS POINTER & TOUCH INTERACTION ====================
   function toCanvasCoords(event) {
     const rect = canvas.getBoundingClientRect();
-    const scaleX = CANVAS_WIDTH / rect.width;
-    const scaleY = CANVAS_HEIGHT / rect.height;
+    const targetRatio = CANVAS_WIDTH / CANVAS_HEIGHT;
+    const rectRatio = rect.width / Math.max(1, rect.height);
+
+    let drawW = rect.width;
+    let drawH = rect.height;
+    let offsetX = 0;
+    let offsetY = 0;
+
+    if (rectRatio > targetRatio) {
+      drawW = rect.height * targetRatio;
+      offsetX = (rect.width - drawW) / 2;
+    } else {
+      drawH = rect.width / targetRatio;
+      offsetY = (rect.height - drawH) / 2;
+    }
+
     return {
-      x: (event.clientX - rect.left) * scaleX,
-      y: (event.clientY - rect.top) * scaleY,
+      x: ((event.clientX - rect.left - offsetX) / Math.max(1, drawW)) * CANVAS_WIDTH,
+      y: ((event.clientY - rect.top - offsetY) / Math.max(1, drawH)) * CANVAS_HEIGHT,
     };
   }
 
-  canvas.addEventListener('click', (e) => {
+  let activePointer = null;
+  let longPressTimer = null;
+  let longPressTriggered = false;
+  let lastPointerTapAt = 0;
+
+  function clearLongPress() {
+    if (longPressTimer) {
+      clearTimeout(longPressTimer);
+      longPressTimer = null;
+    }
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.button === 2) return;
+    audio.ensureContext();
     const pt = toCanvasCoords(e);
-    game.handleCanvasClick(pt.x, pt.y);
+    activePointer = { id: e.pointerId, x: e.clientX, y: e.clientY, type: e.pointerType };
+    longPressTriggered = false;
+    clearLongPress();
+
+    if (e.pointerType !== 'mouse') {
+      longPressTimer = setTimeout(() => {
+        longPressTriggered = true;
+        game.handleRightClick(pt.x, pt.y);
+      }, 480);
+    }
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (!activePointer || e.pointerId !== activePointer.id) return;
+    if (Math.hypot(e.clientX - activePointer.x, e.clientY - activePointer.y) > 16) {
+      clearLongPress();
+    }
+  });
+
+  canvas.addEventListener('pointerup', (e) => {
+    clearLongPress();
+    if (!activePointer || e.pointerId !== activePointer.id) return;
+    const moved = Math.hypot(e.clientX - activePointer.x, e.clientY - activePointer.y);
+    const pType = activePointer.type;
+    activePointer = null;
+    if (longPressTriggered || e.button === 2 || moved > 24) return;
+    lastPointerTapAt = performance.now();
+    const pt = toCanvasCoords(e);
+    game.handleCanvasClick(pt.x, pt.y, pType !== 'mouse');
+  });
+
+  canvas.addEventListener('pointercancel', () => {
+    clearLongPress();
+    activePointer = null;
+  });
+
+  // Fallback for synthetic .click() calls
+  canvas.addEventListener('click', (e) => {
+    if (performance.now() - lastPointerTapAt < 120) return;
+    const pt = toCanvasCoords(e);
+    game.handleCanvasClick(pt.x, pt.y, false);
   });
 
   canvas.addEventListener('contextmenu', (e) => {

@@ -97,6 +97,7 @@
       this.store = store;
       this.toastTimer = null;
       this._lastStructureKey = '';
+      this.tipsDismissed = false;
 
       this.screens = {
         menu: document.getElementById('screen-menu'),
@@ -130,6 +131,10 @@
         taskList: document.getElementById('task-list'),
         tutorialBanner: document.getElementById('tutorial-banner'),
         tutorialText: document.getElementById('tutorial-text'),
+        btnDismissTip: document.getElementById('btn-dismiss-tip'),
+        selectionBanner: document.getElementById('selection-banner'),
+        selectionText: document.getElementById('selection-text'),
+        btnClearSelection: document.getElementById('btn-clear-selection'),
         toastBanner: document.getElementById('toast-banner'),
         btnMenuSound: document.getElementById('btn-menu-sound'),
         btnHudSound: document.getElementById('btn-hud-sound'),
@@ -141,6 +146,19 @@
       };
 
       this.syncAudioUI();
+
+      if (this.el.btnDismissTip) {
+        this.el.btnDismissTip.addEventListener('click', () => {
+          this.tipsDismissed = true;
+          this.el.tutorialBanner.classList.add('hidden');
+        });
+      }
+      if (this.el.btnClearSelection) {
+        this.el.btnClearSelection.addEventListener('click', () => {
+          this.game.selectedWorkerId = null;
+          this.game._emitStateChange();
+        });
+      }
     }
 
     showScreen(name) {
@@ -237,6 +255,7 @@
 
     startLevel(levelId) {
       this._lastStructureKey = '';
+      this.tipsDismissed = false;
       this.showScreen('game');
       this.game.loadLevel(levelId);
       this.updateHUD(true);
@@ -334,11 +353,24 @@
       }
 
       // Tutorial banner
-      if (this.store.data.settings.showTips && snap.tutorialMessage) {
+      if (this.store.data.settings.showTips && !this.tipsDismissed && snap.tutorialMessage) {
         this.el.tutorialBanner.classList.remove('hidden');
         this.el.tutorialText.textContent = snap.tutorialMessage;
       } else {
         this.el.tutorialBanner.classList.add('hidden');
+      }
+
+      // Selection guidance banner (especially helpful on mobile)
+      if (this.el.selectionBanner && this.el.selectionText) {
+        if (snap.selectedWorkerId) {
+          const selW = this.game.workerManager.getById(snap.selectedWorkerId);
+          this.el.selectionBanner.classList.remove('hidden');
+          this.el.selectionText.textContent = selW
+            ? `👷 ${selW.name} selected — tap a task on map or below to assign`
+            : 'Worker selected — tap a task to assign';
+        } else {
+          this.el.selectionBanner.classList.add('hidden');
+        }
       }
 
       // Delivery countdown badge
@@ -406,13 +438,24 @@
         btn.innerHTML = `
           <div class="worker-chip__top">
             <span>👷 ${w.name}</span>
-            <span>${w.isAssigned() ? '●' : '○'}</span>
+            ${
+              w.isAssigned()
+                ? '<span class="worker-unassign" role="button" tabindex="0" title="Unassign worker">✕</span>'
+                : '<span>○</span>'
+            }
           </div>
           <div class="worker-chip__sub">${sub}</div>
         `;
-        btn.addEventListener('click', () => {
-          if (snap.selectedWorkerId === w.id && w.isAssigned()) {
+        const unassignEl = btn.querySelector('.worker-unassign');
+        if (unassignEl) {
+          unassignEl.addEventListener('click', (e) => {
+            e.stopPropagation();
             this.game.unassignWorker(w.id);
+          });
+        }
+        btn.addEventListener('click', () => {
+          if (snap.selectedWorkerId === w.id) {
+            this.game.selectWorker(null);
           } else {
             this.game.selectWorker(w.id);
           }

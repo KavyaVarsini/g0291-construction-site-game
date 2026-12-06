@@ -122,6 +122,7 @@
       this.cursor = { x: 140, y: 210, active: false };
       this.particles = [];
       this.floatingTexts = [];
+      this.tapRipples = [];
       this.craneAngles = (cfg.cranes || []).map((_, i) => i * 1.4);
 
       this._emitStateChange();
@@ -298,17 +299,23 @@
     }
 
     /**
-     * Handles canvas pointer clicks (workers, tasks, arrived delivery trucks, equipment, depots).
+     * Handles canvas pointer clicks/taps (workers, tasks, arrived delivery trucks, equipment, depots).
      */
-    handleCanvasClick(x, y) {
+    handleCanvasClick(x, y, isTouch = false) {
       if (this.status !== 'playing') return;
       this.cursor.x = x;
       this.cursor.y = y;
 
+      if (!this.headless) {
+        this.tapRipples.push({ x, y, life: 0.35, maxLife: 0.35 });
+      }
+
+      const pad = isTouch ? 12 : 4;
+
       // 1. Check arrived delivery trucks first
       for (const del of this.resourceManager.deliveries) {
         if (del.status === 'arriving' || del.status === 'at_depot') {
-          if (Math.abs(x - del.x) <= 52 && Math.abs(y - del.y) <= 28) {
+          if (Math.abs(x - del.x) <= 56 + pad && Math.abs(y - del.y) <= 32 + pad) {
             const res = this.resourceManager.unloadDeliveryNow(del.id);
             if (res.ok) {
               this.score += 50;
@@ -324,29 +331,48 @@
 
       // 2. Check interactive equipment
       for (const eq of this.equipment) {
-        if (x >= eq.x && x <= eq.x + eq.width && y >= eq.y && y <= eq.y + eq.height) {
+        if (
+          x >= eq.x - pad &&
+          x <= eq.x + eq.width + pad &&
+          y >= eq.y - pad &&
+          y <= eq.y + eq.height + pad
+        ) {
           this.activateEquipment(eq.id);
           return;
         }
       }
 
-      // 3. Check workers
+      // 3. Check workers (choose closest within touch-friendly radius)
+      let closestWorker = null;
+      let closestDist = Infinity;
       for (const w of this.workerManager.workers) {
-        if (Math.hypot(x - w.x, y - w.y) <= w.radius + 10) {
-          if (this.selectedWorkerId === w.id) {
-            this.selectedWorkerId = null;
-          } else {
-            this.selectWorker(w.id);
-          }
-          this._emitStateChange();
-          return;
+        const d = Math.hypot(x - w.x, y - w.y);
+        const hitR = w.radius + (isTouch ? 24 : 12);
+        if (d <= hitR && d < closestDist) {
+          closestDist = d;
+          closestWorker = w;
         }
       }
+      if (closestWorker) {
+        if (this.selectedWorkerId === closestWorker.id) {
+          this.selectedWorkerId = null;
+        } else {
+          this.selectWorker(closestWorker.id);
+        }
+        this._emitStateChange();
+        return;
+      }
 
-      // 4. Check tasks
+      // 4. Check tasks (including 22px header label strip)
       for (const t of this.taskManager.tasks) {
         const rect = t.getRect();
-        if (x >= rect.x && x <= rect.x + rect.width && y >= rect.y && y <= rect.y + rect.height) {
+        const taskPad = isTouch ? 6 : 2;
+        if (
+          x >= rect.x - taskPad &&
+          x <= rect.x + rect.width + taskPad &&
+          y >= rect.y - 22 - taskPad &&
+          y <= rect.y + rect.height + taskPad
+        ) {
           const prevTask = this.selectedTaskId;
           this.selectTask(t.id);
           // If clicking an already-selected unlocked task with no worker selected, allocate missing materials
@@ -359,7 +385,12 @@
 
       // 5. Check material depots (allocates selected material or all to selected task)
       for (const dep of this.levelConfig.depots || []) {
-        if (x >= dep.x && x <= dep.x + dep.width && y >= dep.y && y <= dep.y + dep.height) {
+        if (
+          x >= dep.x - pad &&
+          x <= dep.x + dep.width + pad &&
+          y >= dep.y - pad &&
+          y <= dep.y + dep.height + pad
+        ) {
           if (this.selectedTaskId) {
             this.allocateAllForTask(this.selectedTaskId, false);
           } else {
@@ -379,7 +410,7 @@
     handleRightClick(x, y) {
       if (this.status !== 'playing') return;
       for (const w of this.workerManager.workers) {
-        if (Math.hypot(x - w.x, y - w.y) <= w.radius + 10) {
+        if (Math.hypot(x - w.x, y - w.y) <= w.radius + 20) {
           if (this.unassignWorker(w.id)) {
             this._notify(`${w.name} unassigned`, 'info');
           }
@@ -606,6 +637,11 @@
         ft.y -= 24 * safeDt;
         ft.life -= safeDt;
         if (ft.life <= 0) this.floatingTexts.splice(i, 1);
+      }
+      for (let i = this.tapRipples.length - 1; i >= 0; i--) {
+        const rp = this.tapRipples[i];
+        rp.life -= safeDt;
+        if (rp.life <= 0) this.tapRipples.splice(i, 1);
       }
 
       if (this.status !== 'playing') return;
@@ -1352,6 +1388,18 @@
         ctx.fillRect(p.x, p.y, p.size, p.size);
       }
       ctx.globalAlpha = 1;
+
+      for (const rp of this.tapRipples) {
+        const progress = 1 - rp.life / rp.maxLife;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, 1 - progress);
+        ctx.strokeStyle = '#FFE066';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(rp.x, rp.y, 10 + progress * 22, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
 
       for (const ft of this.floatingTexts) {
         ctx.globalAlpha = Math.max(0, Math.min(1, ft.life));
