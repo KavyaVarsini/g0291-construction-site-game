@@ -35,7 +35,7 @@
 
   function toggleTheme() {
     store.data.settings.theme =
-      store.data.settings.theme === 'blueprint' ? 'dark' : 'blueprint';
+      store.data.settings.theme === 'dark' ? 'blueprint' : 'dark';
     store.save();
     ui.syncAudioUI();
     audio.playClick();

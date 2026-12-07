@@ -347,21 +347,21 @@ test('AudioEngine and ProgressStore manage ambient site sound independently from
   const store = new ProgressStore(mockStorage);
   assert.equal(store.data.settings.ambientEnabled, true);
   assert.equal(store.data.settings.ambientVolume, 0.35);
-  assert.equal(store.data.settings.theme, 'dark');
+  assert.equal(store.data.settings.theme, 'blueprint');
 
   store.data.settings.ambientEnabled = false;
   store.data.settings.ambientVolume = 0.8;
-  store.data.settings.theme = 'blueprint';
+  store.data.settings.theme = 'dark';
   store.save();
 
   const reloaded = new ProgressStore(mockStorage);
   assert.equal(reloaded.data.settings.ambientEnabled, false);
   assert.equal(reloaded.data.settings.ambientVolume, 0.8);
-  assert.equal(reloaded.data.settings.theme, 'blueprint');
+  assert.equal(reloaded.data.settings.theme, 'dark');
   assert.equal(reloaded.data.settings.volume, 0.65);
 
   reloaded.reset();
-  assert.equal(reloaded.data.settings.theme, 'dark');
+  assert.equal(reloaded.data.settings.theme, 'blueprint');
 });
 
 test('Level 1 hands-on practice tutorial advances step-by-step with actual canvas clicks', () => {

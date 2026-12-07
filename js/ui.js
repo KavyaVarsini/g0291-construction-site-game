@@ -29,7 +29,7 @@
           volume: 0.65,
           ambientEnabled: true,
           ambientVolume: 0.35,
-          theme: 'dark',
+          theme: 'blueprint',
           showTips: true,
         },
       };
@@ -474,7 +474,7 @@
 
     syncAudioUI() {
       const { muted, volume, ambientEnabled, ambientVolume, theme, showTips } = this.store.data.settings;
-      const activeTheme = theme === 'blueprint' ? 'blueprint' : 'dark';
+      const activeTheme = theme === 'dark' ? 'dark' : 'blueprint';
       if (typeof document !== 'undefined' && document.body) {
         document.body.dataset.theme = activeTheme;
       }
