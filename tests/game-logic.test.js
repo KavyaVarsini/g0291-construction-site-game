@@ -246,6 +246,28 @@ test('Restart resets complete level state and ProgressStore unlocks levels seque
   assert.equal(reloaded.data.completed['1'].bestScore, 1650);
 });
 
+test('ProgressStore tracks pre-game tutorial auto-show state across saves and resets', () => {
+  const mem = {};
+  const mockStorage = {
+    getItem: (k) => (k in mem ? mem[k] : null),
+    setItem: (k, v) => { mem[k] = v; },
+  };
+  const store = new ProgressStore(mockStorage);
+  assert.equal(store.shouldAutoShowTutorial(1), true);
+  assert.equal(store.shouldAutoShowTutorial(2), false);
+
+  store.markTutorialCompleted(true);
+  assert.equal(store.shouldAutoShowTutorial(1), false);
+
+  const reloaded = new ProgressStore(mockStorage);
+  assert.equal(reloaded.data.tutorialCompleted, true);
+  assert.equal(reloaded.shouldAutoShowTutorial(1), false);
+
+  reloaded.reset();
+  assert.equal(reloaded.data.tutorialCompleted, false);
+  assert.equal(reloaded.shouldAutoShowTutorial(1), true);
+});
+
 test('All four levels (1, 2, 3, and 4) are fully playable and winnable within deadlines', () => {
   for (const levelId of [1, 2, 3, 4]) {
     const game = createBotPlaythrough(levelId);

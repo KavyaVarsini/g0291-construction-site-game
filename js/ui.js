@@ -22,6 +22,7 @@
     defaultData() {
       return {
         unlockedLevel: 1,
+        tutorialCompleted: false,
         completed: {}, // levelId -> { bestScore, rating, bestTime }
         settings: {
           muted: false,
@@ -88,7 +89,104 @@
       this.data = this.defaultData();
       this.save();
     }
+
+    markTutorialCompleted(completed = true) {
+      this.data.tutorialCompleted = Boolean(completed);
+      this.save();
+    }
+
+    shouldAutoShowTutorial(levelId = 1) {
+      return (
+        Number(levelId) === 1 &&
+        !this.data.tutorialCompleted &&
+        Object.keys(this.data.completed || {}).length === 0
+      );
+    }
   }
+
+  const PRE_GAME_TUTORIAL_STEPS = [
+    {
+      title: 'Welcome, Site Foreman!',
+      body: 'Your mission is to coordinate workers, materials, and equipment to finish every construction phase before deadlines run out.',
+      spotlight: '#canvas-stage',
+      focusSidebar: false,
+      visual: [
+        { text: '👷 Assign Crew', accent: true },
+        { arrow: '+' },
+        { text: '🧱 Supply Materials' },
+        { arrow: '→' },
+        { text: '🏗 Build Phases', accent: true },
+      ],
+      tips: [
+        'Each level has interdependent tasks — complete earlier phases to unlock the next ones.',
+        'Watch the top <strong>HUD</strong> for overall progress, countdown timer, and efficiency score.',
+      ],
+    },
+    {
+      title: 'Step 1: Assign Your Workers',
+      body: 'Click or tap an idle worker on the map (or in the Crew Roster), then click an unlocked task to send them to work.',
+      spotlight: '#card-crew',
+      focusSidebar: true,
+      visual: [
+        { text: '1. Tap Worker', accent: true },
+        { arrow: '→' },
+        { text: '2. Tap Task', accent: true },
+        { arrow: '→' },
+        { text: '🔨 Building!' },
+      ],
+      tips: [
+        'Workers handle <strong>one task at a time</strong>, and you can reassign them mid-job when priorities shift.',
+        '<strong>Right-click</strong> a worker on the map (or tap <strong>✕</strong> in Crew Roster) to unassign them.',
+      ],
+    },
+    {
+      title: 'Step 2: Allocate Materials',
+      body: 'Construction stalls without supplies! Select a task and allocate Bricks, Cement, Steel, and Planks from your inventory.',
+      spotlight: '#card-materials',
+      focusSidebar: true,
+      visual: [
+        { text: '🧱 Bricks' },
+        { text: '🪨 Cement' },
+        { text: '🔩 Steel' },
+        { text: '🪵 Planks' },
+      ],
+      tips: [
+        'Click <strong>Allocate Materials</strong> on a task card to supply all needed materials in one click.',
+        'In later levels, click arrived <strong>Delivery Trucks</strong> at the depot to unload early for a <strong>+50 pt</strong> bonus.',
+      ],
+    },
+    {
+      title: 'Step 3: Tasks, Hazards & Boosts',
+      body: 'Moving dump trucks, forklifts, and trenches block paths. Use interactive site equipment to keep the build moving smoothly.',
+      spotlight: '#card-tasks',
+      focusSidebar: true,
+      visual: [
+        { text: '🚧 Traffic Gate', accent: true },
+        { text: '⚙ Mixer +35%' },
+        { text: '🏗 Crane +35%' },
+      ],
+      tips: [
+        'Click <strong>Traffic Gates</strong> to hold vehicles briefly so workers can cross haul lanes safely.',
+        'Activate <strong>Cement Mixers</strong> and <strong>Tower Cranes</strong> for a temporary <strong>+35% speed boost</strong>.',
+      ],
+    },
+    {
+      title: 'Controls & Ready to Build!',
+      body: 'Play with Mouse, Touch, or Keyboard. Level 1 has no countdown timer so you can practice comfortably before timed challenges.',
+      spotlight: '#hud-bar',
+      focusSidebar: false,
+      visual: [
+        { text: '🖱 Click / Tap', accent: true },
+        { text: '⌨ WASD + Space + E' },
+        { text: '1–4 Materials' },
+        { text: 'Esc Pause' },
+      ],
+      tips: [
+        '<strong>Keyboard:</strong> Move cursor with <code>WASD</code>/<code>Arrows</code>, <code>Space</code> to select/assign, <code>E</code> to interact.',
+        'You can reopen this briefing anytime from the <strong>🎓</strong> button in the top bar or Pause menu.',
+      ],
+    },
+  ];
 
   class GameUI {
     constructor(game, audio, store) {
@@ -98,6 +196,10 @@
       this.toastTimer = null;
       this._lastStructureKey = '';
       this.tipsDismissed = false;
+      this.tutorialOpen = false;
+      this.tutorialStepIndex = 0;
+      this.tutorialMode = 'start'; // 'start' | 'resume'
+      this._spotlightEl = null;
 
       this.screens = {
         menu: document.getElementById('screen-menu'),
@@ -111,6 +213,7 @@
         pause: document.getElementById('overlay-pause'),
         victory: document.getElementById('overlay-victory'),
         gameover: document.getElementById('overlay-gameover'),
+        tutorial: document.getElementById('overlay-tutorial'),
       };
 
       this.el = {
@@ -143,9 +246,39 @@
         inputVolume: document.getElementById('input-volume'),
         labelVolume: document.getElementById('label-volume'),
         btnSettingTips: document.getElementById('btn-setting-tips'),
+        tutorialBackdrop: document.getElementById('tutorial-backdrop'),
+        tutStepBadge: document.getElementById('tut-step-badge'),
+        tutDots: document.getElementById('tut-dots'),
+        tutVisual: document.getElementById('tut-visual'),
+        tutTitle: document.getElementById('tut-title'),
+        tutBody: document.getElementById('tut-body'),
+        tutTips: document.getElementById('tut-tips'),
+        chkTutDontShow: document.getElementById('chk-tut-dont-show'),
+        btnTutPrev: document.getElementById('btn-tut-prev'),
+        btnTutNext: document.getElementById('btn-tut-next'),
+        btnTutSkip: document.getElementById('btn-tut-skip'),
       };
 
       this.syncAudioUI();
+
+      if (this.el.btnTutPrev) {
+        this.el.btnTutPrev.addEventListener('click', () => {
+          this.audio.playClick();
+          this.prevTutorialStep();
+        });
+      }
+      if (this.el.btnTutNext) {
+        this.el.btnTutNext.addEventListener('click', () => {
+          this.audio.playClick();
+          this.nextTutorialStep();
+        });
+      }
+      if (this.el.btnTutSkip) {
+        this.el.btnTutSkip.addEventListener('click', () => {
+          this.audio.playClick();
+          this.closePreGameTutorial();
+        });
+      }
 
       if (this.el.btnDismissTip) {
         this.el.btnDismissTip.addEventListener('click', () => {
@@ -172,11 +305,148 @@
 
     hideAllOverlays() {
       Object.values(this.overlays).forEach((ov) => ov && ov.classList.add('hidden'));
+      this._clearTutorialHighlight();
+      if (this.el.tutorialBackdrop) this.el.tutorialBackdrop.classList.add('hidden');
+      this.tutorialOpen = false;
     }
 
     showOverlay(name) {
       this.hideAllOverlays();
       if (this.overlays[name]) this.overlays[name].classList.remove('hidden');
+    }
+
+    isTutorialOpen() {
+      return this.tutorialOpen;
+    }
+
+    _clearTutorialHighlight() {
+      if (this._spotlightEl) {
+        this._spotlightEl.classList.remove('tutorial-spotlight');
+        this._spotlightEl = null;
+      }
+      if (this.overlays.tutorial) {
+        this.overlays.tutorial.classList.remove('is-focus-sidebar');
+      }
+    }
+
+    openPreGameTutorial(options = {}) {
+      const mode = options.mode || 'start';
+      this.tutorialMode = mode;
+      this.tutorialStepIndex = 0;
+
+      if (this.game.status === 'playing') {
+        this.game.setPaused(true);
+      }
+
+      this.hideAllOverlays();
+      this.tutorialOpen = true;
+      if (this.el.tutorialBackdrop) this.el.tutorialBackdrop.classList.remove('hidden');
+      if (this.overlays.tutorial) this.overlays.tutorial.classList.remove('hidden');
+      if (this.el.chkTutDontShow) {
+        this.el.chkTutDontShow.checked = true;
+      }
+      this._renderTutorialStep();
+    }
+
+    closePreGameTutorial() {
+      if (!this.tutorialOpen) return;
+      const shouldSuppressAuto = this.el.chkTutDontShow ? this.el.chkTutDontShow.checked : true;
+      this.store.markTutorialCompleted(shouldSuppressAuto);
+      this.hideAllOverlays();
+      if (this.game.status === 'paused') {
+        this.game.setPaused(false);
+      }
+      this.updateHUD(false);
+    }
+
+    nextTutorialStep() {
+      if (this.tutorialStepIndex < PRE_GAME_TUTORIAL_STEPS.length - 1) {
+        this.tutorialStepIndex += 1;
+        this._renderTutorialStep();
+      } else {
+        this.closePreGameTutorial();
+      }
+    }
+
+    prevTutorialStep() {
+      if (this.tutorialStepIndex > 0) {
+        this.tutorialStepIndex -= 1;
+        this._renderTutorialStep();
+      }
+    }
+
+    _renderTutorialStep() {
+      const total = PRE_GAME_TUTORIAL_STEPS.length;
+      const idx = Math.max(0, Math.min(this.tutorialStepIndex, total - 1));
+      const step = PRE_GAME_TUTORIAL_STEPS[idx];
+
+      if (this.el.tutStepBadge) {
+        this.el.tutStepBadge.textContent = `SITE BRIEFING • STEP ${idx + 1} OF ${total}`;
+      }
+      if (this.el.tutTitle) {
+        this.el.tutTitle.textContent = step.title;
+      }
+      if (this.el.tutBody) {
+        this.el.tutBody.textContent = step.body;
+      }
+      if (this.el.tutDots) {
+        this.el.tutDots.innerHTML = '';
+        for (let i = 0; i < total; i++) {
+          const dot = document.createElement('span');
+          dot.className = `tut-dot ${i < idx ? 'is-done' : i === idx ? 'is-active' : ''}`;
+          this.el.tutDots.appendChild(dot);
+        }
+      }
+      if (this.el.tutVisual) {
+        this.el.tutVisual.innerHTML = '';
+        for (const item of step.visual) {
+          if (item.arrow) {
+            const arr = document.createElement('span');
+            arr.className = 'tut-arrow';
+            arr.textContent = item.arrow;
+            this.el.tutVisual.appendChild(arr);
+          } else {
+            const pill = document.createElement('span');
+            pill.className = `tut-pill ${item.accent ? 'tut-pill--accent' : ''}`;
+            pill.textContent = item.text;
+            this.el.tutVisual.appendChild(pill);
+          }
+        }
+      }
+      if (this.el.tutTips) {
+        this.el.tutTips.innerHTML = '';
+        for (const tipHtml of step.tips) {
+          const li = document.createElement('li');
+          li.innerHTML = tipHtml;
+          this.el.tutTips.appendChild(li);
+        }
+      }
+      if (this.el.btnTutPrev) {
+        this.el.btnTutPrev.disabled = idx === 0;
+      }
+      if (this.el.btnTutNext) {
+        const isLast = idx === total - 1;
+        this.el.btnTutNext.textContent = isLast
+          ? this.tutorialMode === 'resume'
+            ? '▶ Resume Game'
+            : '▶ Start Building!'
+          : 'Next →';
+      }
+
+      this._clearTutorialHighlight();
+      if (step.spotlight) {
+        const target = document.querySelector(step.spotlight);
+        if (target) {
+          target.classList.add('tutorial-spotlight');
+          this._spotlightEl = target;
+          if (typeof target.scrollIntoView === 'function') {
+            target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+          }
+        }
+      }
+      if (this.overlays.tutorial && step.focusSidebar) {
+        this.overlays.tutorial.classList.add('is-focus-sidebar');
+      }
     }
 
     syncAudioUI() {
@@ -253,12 +523,20 @@
       }
     }
 
-    startLevel(levelId) {
+    startLevel(levelId, options = {}) {
       this._lastStructureKey = '';
       this.tipsDismissed = false;
       this.showScreen('game');
       this.game.loadLevel(levelId);
       this.updateHUD(true);
+
+      const shouldShowTutorial =
+        options.forceTutorial ||
+        (!options.skipTutorial && this.store.shouldAutoShowTutorial(levelId));
+
+      if (shouldShowTutorial) {
+        this.openPreGameTutorial({ mode: 'start' });
+      }
     }
 
     showToast(message, kind = 'info') {

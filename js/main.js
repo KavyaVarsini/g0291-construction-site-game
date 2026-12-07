@@ -40,6 +40,11 @@
     ui.startLevel(startLvl);
   });
 
+  document.getElementById('btn-tutorial').addEventListener('click', () => {
+    audio.playClick();
+    ui.startLevel(1, { forceTutorial: true });
+  });
+
   document.getElementById('btn-level-select').addEventListener('click', () => {
     audio.playClick();
     ui.showScreen('levels');
@@ -96,6 +101,11 @@
   });
 
   // ==================== IN-GAME HUD & OVERLAYS ====================
+  document.getElementById('btn-hud-tutorial').addEventListener('click', () => {
+    audio.playClick();
+    ui.openPreGameTutorial({ mode: 'resume' });
+  });
+
   document.getElementById('btn-hud-restart').addEventListener('click', () => {
     audio.playClick();
     ui.hideAllOverlays();
@@ -124,6 +134,11 @@
     ui.hideAllOverlays();
     game.restart();
     ui.updateHUD(true);
+  });
+
+  document.getElementById('btn-pause-tutorial').addEventListener('click', () => {
+    audio.playClick();
+    ui.openPreGameTutorial({ mode: 'resume' });
   });
 
   document.getElementById('btn-pause-levels').addEventListener('click', () => {
@@ -269,6 +284,23 @@
 
   // ==================== KEYBOARD INTERACTION ====================
   window.addEventListener('keydown', (e) => {
+    if (ui.isTutorialOpen()) {
+      if (e.code === 'Escape') {
+        e.preventDefault();
+        audio.playClick();
+        ui.closePreGameTutorial();
+      } else if (e.code === 'ArrowRight' || e.code === 'Enter' || e.code === 'Space') {
+        e.preventDefault();
+        audio.playClick();
+        ui.nextTutorialStep();
+      } else if (e.code === 'ArrowLeft') {
+        e.preventDefault();
+        audio.playClick();
+        ui.prevTutorialStep();
+      }
+      return;
+    }
+
     if (game.status !== 'playing' && game.status !== 'paused') return;
 
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {

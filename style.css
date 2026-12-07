@@ -1080,9 +1080,164 @@ kbd {
   color: var(--slate-200);
 }
 
+/* ==================== PRE-GAME TUTORIAL OVERLAY ==================== */
+.tutorial-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(11, 16, 22, 0.62);
+  z-index: 45;
+}
+
+.tutorial-spotlight {
+  position: relative;
+  z-index: 50;
+  border-color: var(--yellow) !important;
+  box-shadow: inset 0 0 0 2px var(--yellow), 0 0 24px rgba(245, 183, 0, 0.6);
+  animation: tutPulse 1.4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes tutPulse {
+  0%, 100% {
+    box-shadow: inset 0 0 0 2px var(--yellow), 0 0 16px rgba(245, 183, 0, 0.45);
+  }
+  50% {
+    box-shadow: inset 0 0 0 3px var(--yellow), 0 0 28px rgba(245, 183, 0, 0.85);
+  }
+}
+
+.modal-overlay--tutorial {
+  background: transparent;
+  backdrop-filter: none;
+  z-index: 60;
+  pointer-events: none;
+  padding: 16px;
+}
+
+.modal-overlay--tutorial.is-focus-sidebar {
+  padding-right: 356px;
+}
+
+.modal-box--tutorial {
+  width: min(490px, 94vw);
+  pointer-events: auto;
+  gap: 12px;
+}
+
+.tut-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.tut-dots {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.tut-dot {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--slate-700);
+  transition: background 0.2s ease;
+}
+
+.tut-dot.is-done {
+  background: rgba(245, 183, 0, 0.5);
+}
+
+.tut-dot.is-active {
+  background: var(--yellow);
+}
+
+.tut-visual {
+  background: var(--slate-900);
+  border: 1px solid var(--slate-700);
+  border-radius: 10px;
+  padding: 11px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tut-pill {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--slate-600);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--slate-100);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tut-pill--accent {
+  border-color: rgba(245, 183, 0, 0.65);
+  background: rgba(245, 183, 0, 0.14);
+  color: var(--yellow);
+}
+
+.tut-arrow {
+  color: var(--orange);
+  font-weight: 900;
+  font-size: 0.9rem;
+}
+
+.tut-body {
+  color: var(--slate-100);
+  font-size: 0.92rem;
+  line-height: 1.48;
+}
+
+.tut-tips {
+  background: rgba(22, 30, 39, 0.75);
+  border: 1px solid var(--slate-700);
+  border-radius: 9px;
+  padding: 10px 12px 10px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.83rem;
+  color: var(--slate-200);
+  line-height: 1.4;
+}
+
+.tut-tips strong {
+  color: var(--yellow);
+}
+
+.tut-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: var(--slate-400);
+  cursor: pointer;
+}
+
+.tut-check input {
+  accent-color: var(--yellow);
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+}
+
+.tut-actions {
+  margin-top: 2px;
+}
+
 @media (max-width: 1020px) {
   .game-layout {
     grid-template-columns: 1fr 290px;
+  }
+  .modal-overlay--tutorial.is-focus-sidebar {
+    padding-right: 310px;
   }
   .stats-grid {
     grid-template-columns: repeat(2, 1fr);
@@ -1090,6 +1245,9 @@ kbd {
 }
 
 @media (max-width: 860px) {
+  .modal-overlay--tutorial.is-focus-sidebar {
+    padding-right: 16px;
+  }
   .hud-bar {
     height: auto;
     padding: 5px 8px;

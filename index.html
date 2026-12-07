@@ -37,6 +37,9 @@
             <button id="btn-play" class="btn btn--primary btn--lg" type="button">
               <span class="btn-icon">▶</span> Play Campaign
             </button>
+            <button id="btn-tutorial" class="btn btn--secondary" type="button">
+              <span>🎓</span> Site Tutorial
+            </button>
             <button id="btn-level-select" class="btn btn--secondary" type="button">
               <span>🗺</span> Level Selection
             </button>
@@ -169,7 +172,7 @@
     <!-- ==================== IN-GAME SCREEN ==================== -->
     <section id="screen-game" class="screen" aria-label="Gameplay">
       <!-- Top HUD Bar -->
-      <header class="hud-bar">
+      <header id="hud-bar" class="hud-bar">
         <div class="hud-group">
           <div class="hud-pill hud-pill--level">
             <span class="hud-label">LEVEL</span>
@@ -201,6 +204,7 @@
         </div>
 
         <div class="hud-actions">
+          <button id="btn-hud-tutorial" class="btn btn--icon" type="button" title="Site Tutorial">🎓</button>
           <button id="btn-hud-sound" class="btn btn--icon" type="button" title="Toggle Sound">🔊</button>
           <button id="btn-hud-restart" class="btn btn--icon" type="button" title="Restart Level (R)">↻</button>
           <button id="btn-hud-pause" class="btn btn--icon" type="button" title="Pause (Esc)">⏸</button>
@@ -209,7 +213,7 @@
 
       <!-- Main Workspace: Canvas + Right Command Sidebar -->
       <div class="game-layout">
-        <div class="canvas-stage">
+        <div id="canvas-stage" class="canvas-stage">
           <canvas id="game-canvas" width="1060" height="620"></canvas>
 
           <!-- Tutorial / Event Banner -->
@@ -230,7 +234,7 @@
 
         <aside class="side-panel" aria-label="Site Command Panel">
           <!-- Selected Worker / Crew Roster -->
-          <section class="cmd-card">
+          <section id="card-crew" class="cmd-card">
             <div class="cmd-card__head">
               <h3>Crew Roster</h3>
               <span id="crew-summary" class="badge">0/2 Busy</span>
@@ -239,7 +243,7 @@
           </section>
 
           <!-- Material Inventory -->
-          <section class="cmd-card">
+          <section id="card-materials" class="cmd-card">
             <div class="cmd-card__head">
               <h3>Material Inventory</h3>
               <span id="delivery-countdown" class="badge badge--blue hidden">Next Delivery: --s</span>
@@ -249,7 +253,7 @@
           </section>
 
           <!-- Active Tasks & Selected Task Controls -->
-          <section class="cmd-card cmd-card--tasks">
+          <section id="card-tasks" class="cmd-card cmd-card--tasks">
             <div class="cmd-card__head">
               <h3>Construction Tasks</h3>
               <span id="tasks-summary" class="badge">0/2 Done</span>
@@ -260,6 +264,31 @@
       </div>
     </section>
 
+    <!-- ==================== PRE-GAME INTERACTIVE TUTORIAL ==================== -->
+    <div id="tutorial-backdrop" class="tutorial-backdrop hidden" aria-hidden="true"></div>
+    <div id="overlay-tutorial" class="modal-overlay modal-overlay--tutorial hidden" role="dialog" aria-modal="true" aria-labelledby="tut-title">
+      <div class="modal-box modal-box--tutorial">
+        <div class="hazard-strip"></div>
+        <div class="tut-top">
+          <span id="tut-step-badge" class="eyebrow">SITE BRIEFING • STEP 1 OF 5</span>
+          <button id="btn-tut-skip" class="btn btn--sm btn--ghost" type="button">Skip Tutorial</button>
+        </div>
+        <div id="tut-dots" class="tut-dots" aria-hidden="true"></div>
+        <div id="tut-visual" class="tut-visual"></div>
+        <h2 id="tut-title">Welcome, Site Foreman!</h2>
+        <p id="tut-body" class="tut-body"></p>
+        <ul id="tut-tips" class="tut-tips"></ul>
+        <label class="tut-check">
+          <input id="chk-tut-dont-show" type="checkbox" checked />
+          <span>Don't show automatically on next launch</span>
+        </label>
+        <div class="modal-actions modal-actions--row tut-actions">
+          <button id="btn-tut-prev" class="btn btn--secondary" type="button">← Back</button>
+          <button id="btn-tut-next" class="btn btn--primary" type="button">Next →</button>
+        </div>
+      </div>
+    </div>
+
     <!-- ==================== OVERLAYS (PAUSE / WIN / LOSS) ==================== -->
     <div id="overlay-pause" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="Paused">
       <div class="modal-box">
@@ -269,6 +298,7 @@
         <div class="modal-actions">
           <button id="btn-resume" class="btn btn--primary" type="button">▶ Resume Work</button>
           <button id="btn-pause-restart" class="btn btn--secondary" type="button">↻ Restart Level</button>
+          <button id="btn-pause-tutorial" class="btn btn--secondary" type="button">🎓 Site Tutorial</button>
           <button id="btn-pause-sound" class="btn btn--secondary" type="button">🔊 Sound: ON</button>
           <button id="btn-pause-levels" class="btn btn--ghost" type="button">🗺 Level Selection</button>
           <button id="btn-pause-menu" class="btn btn--ghost" type="button">🏠 Main Menu</button>
