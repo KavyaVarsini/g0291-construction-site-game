@@ -368,4 +368,81 @@
 
   // Expose debug handle for automated browser verification if needed
   window.__G0291_APP = { game, ui, store, audio };
+
+  // ==================== PWA / OFFLINE SUPPORT ====================
+  const btnInstallApp = document.getElementById('btn-install-app');
+  const pwaStatusEl = document.getElementById('pwa-status');
+  let deferredInstallPrompt = null;
+
+  function updatePwaStatusBadge(offlineReady = false) {
+    if (!pwaStatusEl) return;
+    if (!navigator.onLine) {
+      pwaStatusEl.textContent = '📡 Offline Mode';
+      pwaStatusEl.classList.remove('hidden');
+      pwaStatusEl.classList.add('is-offline');
+    } else if (offlineReady) {
+      pwaStatusEl.textContent = '✓ Offline Ready';
+      pwaStatusEl.classList.remove('hidden', 'is-offline');
+    }
+  }
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    if (btnInstallApp) btnInstallApp.classList.remove('hidden');
+  });
+
+  if (btnInstallApp) {
+    btnInstallApp.addEventListener('click', async () => {
+      if (!deferredInstallPrompt) return;
+      audio.playClick();
+      deferredInstallPrompt.prompt();
+      try {
+        await deferredInstallPrompt.userChoice;
+      } catch (err) {
+        // Ignore dismissed prompt errors
+      }
+      deferredInstallPrompt = null;
+      btnInstallApp.classList.add('hidden');
+    });
+  }
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    if (btnInstallApp) btnInstallApp.classList.add('hidden');
+    ui.showToast('App installed! You can launch and play offline anytime.', 'success');
+  });
+
+  window.addEventListener('online', () => {
+    updatePwaStatusBadge(Boolean(navigator.serviceWorker && navigator.serviceWorker.controller));
+  });
+
+  window.addEventListener('offline', () => {
+    updatePwaStatusBadge(true);
+    ui.showToast('Offline mode active — gameplay and local saves continue normally.', 'info');
+  });
+
+  if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker
+        .register('./sw.js')
+        .then((reg) => {
+          updatePwaStatusBadge(Boolean(reg.active || navigator.serviceWorker.controller));
+          reg.addEventListener('updatefound', () => {
+            const installing = reg.installing;
+            if (!installing) return;
+            installing.addEventListener('statechange', () => {
+              if (installing.state === 'installed') {
+                updatePwaStatusBadge(true);
+              }
+            });
+          });
+        })
+        .catch(() => {
+          // Service worker registration optional on restricted origins
+        });
+    });
+  } else if (!navigator.onLine) {
+    updatePwaStatusBadge(false);
+  }
 })();

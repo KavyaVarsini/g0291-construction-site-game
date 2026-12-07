@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1F2933"/>
+      <stop offset="100%" stop-color="#161E27"/>
+    </linearGradient>
+    <pattern id="hazard" width="40" height="40" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+      <rect width="20" height="40" fill="#F5B700"/>
+      <rect x="20" width="20" height="40" fill="#161E27"/>
+    </pattern>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#bg)"/>
+  <rect x="20" y="20" width="472" height="472" rx="80" fill="none" stroke="#3E4C59" stroke-width="8"/>
+  <!-- Tower Crane -->
+  <rect x="108" y="388" width="296" height="32" rx="8" fill="#3E4C59"/>
+  <rect x="164" y="136" width="44" height="254" fill="#F5B700" stroke="#161E27" stroke-width="6"/>
+  <path d="M164 180 L208 224 M208 180 L164 224 M164 244 L208 288 M208 244 L164 288 M164 308 L208 352 M208 308 L164 352" stroke="#161E27" stroke-width="6"/>
+  <!-- Boom -->
+  <polygon points="88,128 424,128 408,162 104,162" fill="#F26419" stroke="#161E27" stroke-width="6"/>
+  <!-- Mast & Cables -->
+  <line x1="186" y1="74" x2="392" y2="128" stroke="#CBD2D9" stroke-width="8" stroke-linecap="round"/>
+  <line x1="186" y1="74" x2="104" y2="128" stroke="#CBD2D9" stroke-width="8" stroke-linecap="round"/>
+  <polygon points="172,128 186,68 200,128" fill="#F5B700"/>
+  <!-- Counterweight -->
+  <rect x="98" y="138" width="48" height="38" rx="4" fill="#52606D" stroke="#161E27" stroke-width="5"/>
+  <!-- Hook & Load -->
+  <line x1="348" y1="162" x2="348" y2="274" stroke="#E4E7EB" stroke-width="7"/>
+  <rect x="304" y="274" width="88" height="64" rx="8" fill="#1D6FA5" stroke="#161E27" stroke-width="6"/>
+  <rect x="318" y="290" width="60" height="10" rx="4" fill="#8CD3FF"/>
+  <!-- Hazard Stripe Accent -->
+  <rect x="92" y="432" width="328" height="20" rx="10" fill="url(#hazard)"/>
+</svg>

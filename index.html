@@ -3,8 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#F5B700" />
+  <meta name="description" content="G0291: Construction Site - 2D construction-site logistics and resource-management simulation game." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Construction Site" />
   <title>G0291: Construction Site</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%231F2933'/><path d='M6 20h20v3H6z' fill='%23F5B700'/><path d='M8 20a8 8 0 0 1 16 0z' fill='%23F5B700'/><rect x='14' y='9' width='4' height='6' fill='%23F26419'/></svg>" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -49,12 +57,16 @@
             <button id="btn-settings" class="btn btn--secondary" type="button">
               <span>⚙</span> Settings &amp; Audio
             </button>
+            <button id="btn-install-app" class="btn btn--accent hidden" type="button">
+              <span>📲</span> Install App (Offline Ready)
+            </button>
           </div>
 
           <div class="menu-footer">
             <button id="btn-menu-sound" class="btn btn--chip" type="button" aria-pressed="false">
               🔊 Sound: ON
             </button>
+            <span id="pwa-status" class="pwa-status hidden"></span>
             <span class="menu-tip">Controls: Mouse + WASD/Arrows • Space • E • R • Esc</span>
           </div>
         </div>

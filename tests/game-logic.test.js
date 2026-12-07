@@ -2,6 +2,8 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 
 const Collision = require('../js/collision.js');
 const Resources = require('../js/resources.js');
@@ -266,6 +268,46 @@ test('ProgressStore tracks pre-game tutorial auto-show state across saves and re
   reloaded.reset();
   assert.equal(reloaded.data.tutorialCompleted, false);
   assert.equal(reloaded.shouldAutoShowTutorial(1), true);
+});
+
+test('PWA manifest and Service Worker precache assets are valid and exist on disk', () => {
+  const rootDir = path.resolve(__dirname, '..');
+  const manifestPath = path.join(rootDir, 'manifest.json');
+  const swPath = path.join(rootDir, 'sw.js');
+
+  assert.equal(fs.existsSync(manifestPath), true);
+  assert.equal(fs.existsSync(swPath), true);
+
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  assert.ok(manifest.name);
+  assert.ok(manifest.short_name);
+  assert.equal(manifest.display, 'standalone');
+  assert.ok(Array.isArray(manifest.icons) && manifest.icons.length >= 2);
+
+  const sizes = manifest.icons.map((i) => i.sizes);
+  assert.ok(sizes.includes('192x192'));
+  assert.ok(sizes.includes('512x512'));
+
+  for (const icon of manifest.icons) {
+    const iconFile = path.join(rootDir, icon.src);
+    assert.equal(fs.existsSync(iconFile), true, `Missing manifest icon: ${icon.src}`);
+  }
+
+  const swSource = fs.readFileSync(swPath, 'utf8');
+  const match = swSource.match(/PRECACHE_ASSETS\s*=\s*\[([\s\S]*?)\];/);
+  assert.ok(match, 'PRECACHE_ASSETS array missing in sw.js');
+  const assets = [...match[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+
+  assert.ok(assets.includes('./index.html'));
+  assert.ok(assets.includes('./style.css'));
+  assert.ok(assets.includes('./manifest.json'));
+  assert.ok(assets.includes('./js/main.js'));
+
+  for (const rel of assets) {
+    if (rel === './') continue;
+    const full = path.join(rootDir, rel.replace(/^\.\//, ''));
+    assert.equal(fs.existsSync(full), true, `Missing precached asset: ${rel}`);
+  }
 });
 
 test('All four levels (1, 2, 3, and 4) are fully playable and winnable within deadlines', () => {

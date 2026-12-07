@@ -287,6 +287,22 @@ html, body {
   color: var(--slate-400);
 }
 
+.pwa-status {
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(34, 160, 107, 0.16);
+  color: #57D9A3;
+  border: 1px solid rgba(34, 160, 107, 0.4);
+}
+
+.pwa-status.is-offline {
+  background: rgba(245, 183, 0, 0.16);
+  color: var(--yellow);
+  border-color: rgba(245, 183, 0, 0.45);
+}
+
 /* ==================== PANEL PAGES (LEVELS / HOW TO / SETTINGS) ==================== */
 .panel-page {
   flex: 1;

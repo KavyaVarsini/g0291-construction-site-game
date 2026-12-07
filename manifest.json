@@ -1,0 +1,39 @@
+{
+  "id": "./",
+  "name": "G0291: Construction Site",
+  "short_name": "Construction Site",
+  "description": "2D construction-site logistics and resource-management simulation game built with HTML5 Canvas, Vanilla JavaScript, CSS3, and Web Audio API.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#161E27",
+  "theme_color": "#F5B700",
+  "categories": ["games", "simulation"],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
