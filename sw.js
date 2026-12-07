@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'g0291-construction-site-v1';
+const CACHE_NAME = 'g0291-construction-site-v2';
 
 const PRECACHE_ASSETS = [
   './',

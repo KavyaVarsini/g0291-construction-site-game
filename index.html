@@ -148,19 +148,36 @@
         <div class="settings-list">
           <div class="setting-row">
             <div>
-              <strong>Master Sound Effects</strong>
-              <p>Web Audio synthesized site sounds, horns, and alerts</p>
+              <strong>Master Sound</strong>
+              <p>Enable or mute all synthesized game audio</p>
             </div>
             <button id="btn-setting-mute" class="btn btn--secondary" type="button">ON</button>
           </div>
           <div class="setting-row">
             <div>
-              <strong>Audio Volume</strong>
-              <p>Adjust synthesized audio output level</p>
+              <strong>Sound Effects Volume</strong>
+              <p>Adjust horns, worker chimes, and UI sound effects</p>
             </div>
             <div class="slider-wrap">
               <input id="input-volume" type="range" min="0" max="100" value="65" />
               <span id="label-volume">65%</span>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong>Ambient Site Sound</strong>
+              <p>Optional background construction hum &amp; distant yard noise</p>
+            </div>
+            <button id="btn-setting-ambient" class="btn btn--secondary" type="button">ON</button>
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong>Ambient Volume</strong>
+              <p>Adjust background construction noise independently</p>
+            </div>
+            <div class="slider-wrap">
+              <input id="input-ambient-volume" type="range" min="0" max="100" value="35" />
+              <span id="label-ambient-volume">35%</span>
             </div>
           </div>
           <div class="setting-row">

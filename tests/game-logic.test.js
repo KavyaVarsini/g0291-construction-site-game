@@ -10,6 +10,7 @@ const Resources = require('../js/resources.js');
 const Workers = require('../js/workers.js');
 const Tasks = require('../js/tasks.js');
 const Levels = require('../js/levels.js');
+const { AudioEngine } = require('../js/audio.js');
 const { ConstructionGame } = require('../js/game.js');
 const { ProgressStore } = require('../js/ui.js');
 
@@ -308,6 +309,47 @@ test('PWA manifest and Service Worker precache assets are valid and exist on dis
     const full = path.join(rootDir, rel.replace(/^\.\//, ''));
     assert.equal(fs.existsSync(full), true, `Missing precached asset: ${rel}`);
   }
+});
+
+test('AudioEngine and ProgressStore manage ambient site sound independently from SFX settings', () => {
+  const audio = new AudioEngine();
+  assert.equal(audio.ambientEnabled, true);
+  assert.equal(audio.ambientVolume, 0.35);
+
+  audio.setAmbientEnabled(false);
+  audio.setAmbientVolume(1.5);
+  assert.equal(audio.ambientEnabled, false);
+  assert.equal(audio.ambientVolume, 1);
+
+  audio.setAmbientVolume(-0.4);
+  assert.equal(audio.ambientVolume, 0);
+
+  // Verify game lifecycle toggles ambient safely in headless mode
+  const game = new ConstructionGame({ audio, headless: true });
+  game.loadLevel(1);
+  assert.equal(audio._ambientActive, true);
+  game.setPaused(true);
+  assert.equal(audio._ambientActive, false);
+  game.setPaused(false);
+  assert.equal(audio._ambientActive, true);
+
+  const mem = {};
+  const mockStorage = {
+    getItem: (k) => (k in mem ? mem[k] : null),
+    setItem: (k, v) => { mem[k] = v; },
+  };
+  const store = new ProgressStore(mockStorage);
+  assert.equal(store.data.settings.ambientEnabled, true);
+  assert.equal(store.data.settings.ambientVolume, 0.35);
+
+  store.data.settings.ambientEnabled = false;
+  store.data.settings.ambientVolume = 0.8;
+  store.save();
+
+  const reloaded = new ProgressStore(mockStorage);
+  assert.equal(reloaded.data.settings.ambientEnabled, false);
+  assert.equal(reloaded.data.settings.ambientVolume, 0.8);
+  assert.equal(reloaded.data.settings.volume, 0.65);
 });
 
 test('All four levels (1, 2, 3, and 4) are fully playable and winnable within deadlines', () => {

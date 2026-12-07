@@ -70,6 +70,7 @@
   });
   document.getElementById('btn-settings-back').addEventListener('click', () => {
     audio.playClick();
+    audio.stopAmbient();
     ui.showScreen('menu');
   });
 
@@ -83,6 +84,27 @@
     store.data.settings.volume = Number(e.target.value) / 100;
     store.save();
     ui.syncAudioUI();
+  });
+
+  document.getElementById('btn-setting-ambient').addEventListener('click', () => {
+    store.data.settings.ambientEnabled = !store.data.settings.ambientEnabled;
+    store.save();
+    ui.syncAudioUI();
+    audio.playClick();
+    if (store.data.settings.ambientEnabled && !store.data.settings.muted) {
+      audio.startAmbient();
+    } else {
+      audio.stopAmbient();
+    }
+  });
+
+  document.getElementById('input-ambient-volume').addEventListener('input', (e) => {
+    store.data.settings.ambientVolume = Number(e.target.value) / 100;
+    store.save();
+    ui.syncAudioUI();
+    if (store.data.settings.ambientEnabled && !store.data.settings.muted) {
+      audio.startAmbient();
+    }
   });
 
   document.getElementById('btn-setting-tips').addEventListener('click', () => {
@@ -143,12 +165,14 @@
 
   document.getElementById('btn-pause-levels').addEventListener('click', () => {
     audio.playClick();
+    audio.stopAmbient();
     game.status = 'idle';
     ui.showScreen('levels');
   });
 
   document.getElementById('btn-pause-menu').addEventListener('click', () => {
     audio.playClick();
+    audio.stopAmbient();
     game.status = 'idle';
     ui.showScreen('menu');
   });

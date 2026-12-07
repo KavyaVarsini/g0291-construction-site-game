@@ -11,13 +11,18 @@
       this.ctx = null;
       this.muted = false;
       this.volume = 0.65;
+      this.ambientEnabled = true;
+      this.ambientVolume = 0.35;
+      this._ambientActive = false;
+      this._ambientNodes = null;
+      this._ambientEventTimer = null;
       this._lastActivityAt = 0;
       this._lastMachineryAt = 0;
       this._lastWarningAt = 0;
     }
 
-    ensureContext() {
-      if (this.muted) return null;
+    ensureContext(ignoreMute = false) {
+      if (!ignoreMute && this.muted) return null;
       if (typeof window === 'undefined') return null;
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return null;
@@ -32,10 +37,231 @@
 
     setMuted(muted) {
       this.muted = Boolean(muted);
+      if (this.muted) {
+        this._teardownAmbientNodes();
+      } else if (this._ambientActive && this.ambientEnabled) {
+        this._ensureAmbientNodes();
+      }
     }
 
     setVolume(vol) {
       this.volume = Math.max(0, Math.min(1, Number(vol) || 0));
+    }
+
+    setAmbientEnabled(enabled) {
+      this.ambientEnabled = Boolean(enabled);
+      if (!this.ambientEnabled) {
+        this._teardownAmbientNodes();
+      } else if (this._ambientActive && !this.muted) {
+        this._ensureAmbientNodes();
+      }
+    }
+
+    setAmbientVolume(vol) {
+      const parsed = Number(vol);
+      this.ambientVolume = Number.isFinite(parsed) ? Math.max(0, Math.min(1, parsed)) : 0.35;
+      this._updateAmbientGain();
+    }
+
+    startAmbient() {
+      this._ambientActive = true;
+      if (this.muted || !this.ambientEnabled || this.ambientVolume <= 0) {
+        this._teardownAmbientNodes();
+        return;
+      }
+      this._ensureAmbientNodes();
+    }
+
+    stopAmbient() {
+      this._ambientActive = false;
+      this._teardownAmbientNodes();
+    }
+
+    _updateAmbientGain() {
+      if (!this._ambientNodes || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const target =
+        this.muted || !this.ambientEnabled ? 0.0001 : Math.max(0.0001, 0.24 * this.ambientVolume);
+      this._ambientNodes.master.gain.setTargetAtTime(target, now, 0.08);
+    }
+
+    _ensureAmbientNodes() {
+      if (this._ambientNodes) {
+        this._updateAmbientGain();
+        return;
+      }
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      const master = ctx.createGain();
+      const target = Math.max(0.0001, 0.24 * this.ambientVolume);
+      master.gain.setValueAtTime(0.0001, now);
+      master.gain.linearRampToValueAtTime(target, now + 0.35);
+      master.connect(ctx.destination);
+
+      // 3-second brown/pink-filtered noise bed for distant wind & yard rumble
+      const len = Math.max(1, Math.floor(ctx.sampleRate * 3));
+      const buffer = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      let lastOut = 0;
+      for (let i = 0; i < len; i++) {
+        const white = Math.random() * 2 - 1;
+        lastOut = (lastOut + 0.03 * white) / 1.03;
+        data[i] = lastOut * 2.8;
+      }
+      // Smooth loop seam
+      const fadeSamples = Math.min(400, Math.floor(len / 8));
+      for (let i = 0; i < fadeSamples; i++) {
+        const w = i / fadeSamples;
+        data[i] *= w;
+        data[len - 1 - i] *= w;
+      }
+
+      const noiseSrc = ctx.createBufferSource();
+      noiseSrc.buffer = buffer;
+      noiseSrc.loop = true;
+
+      const noiseFilter = ctx.createBiquadFilter();
+      noiseFilter.type = 'lowpass';
+      noiseFilter.frequency.value = 260;
+
+      const noiseGain = ctx.createGain();
+      noiseGain.gain.value = 0.72;
+
+      // Gentle LFO breathing on the low-pass cutoff
+      const lfo = ctx.createOscillator();
+      lfo.type = 'sine';
+      lfo.frequency.value = 0.16;
+      const lfoDepth = ctx.createGain();
+      lfoDepth.gain.value = 75;
+      lfo.connect(lfoDepth);
+      lfoDepth.connect(noiseFilter.frequency);
+
+      noiseSrc.connect(noiseFilter);
+      noiseFilter.connect(noiseGain);
+      noiseGain.connect(master);
+
+      // Soft distant generator / diesel idle hum
+      const humOsc = ctx.createOscillator();
+      humOsc.type = 'triangle';
+      humOsc.frequency.value = 56;
+      const humFilter = ctx.createBiquadFilter();
+      humFilter.type = 'lowpass';
+      humFilter.frequency.value = 135;
+      const humGain = ctx.createGain();
+      humGain.gain.value = 0.12;
+      humOsc.connect(humFilter);
+      humFilter.connect(humGain);
+      humGain.connect(master);
+
+      noiseSrc.start(now);
+      lfo.start(now);
+      humOsc.start(now);
+
+      this._ambientNodes = { master, noiseSrc, lfo, humOsc };
+      this._scheduleAmbientEvent();
+    }
+
+    _scheduleAmbientEvent() {
+      if (this._ambientEventTimer) {
+        clearTimeout(this._ambientEventTimer);
+        this._ambientEventTimer = null;
+      }
+      if (!this._ambientActive || this.muted || !this.ambientEnabled) return;
+
+      const delayMs = 2400 + Math.random() * 3200;
+      this._ambientEventTimer = setTimeout(() => {
+        this._ambientEventTimer = null;
+        if (!this._ambientActive || this.muted || !this.ambientEnabled) return;
+        this._playDistantSiteCue();
+        this._scheduleAmbientEvent();
+      }, delayMs);
+    }
+
+    _playDistantSiteCue() {
+      const ctx = this.ensureContext();
+      if (!ctx || !this._ambientNodes) return;
+
+      const now = ctx.currentTime;
+      const roll = Math.random();
+      const baseVol = Math.max(0.0001, this.ambientVolume * 0.12);
+
+      if (roll < 0.45) {
+        // Distant muffled hammer / steel clink
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(520 + Math.random() * 240, now);
+        osc.frequency.exponentialRampToValueAtTime(220, now + 0.09);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(baseVol * 0.45, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.12);
+      } else if (roll < 0.78) {
+        // Distant truck reverse beep pair
+        for (let i = 0; i < 2; i++) {
+          const t = now + i * 0.19;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(920, t);
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.linearRampToValueAtTime(baseVol * 0.25, t + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.1);
+        }
+      } else {
+        // Distant air-brake / pneumatic release
+        const dur = 0.22;
+        const len = Math.max(1, Math.floor(ctx.sampleRate * dur));
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const ch = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 1100;
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(baseVol * 0.35, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        src.start(now);
+        src.stop(now + dur + 0.02);
+      }
+    }
+
+    _teardownAmbientNodes() {
+      if (this._ambientEventTimer) {
+        clearTimeout(this._ambientEventTimer);
+        this._ambientEventTimer = null;
+      }
+      if (!this._ambientNodes) return;
+      const nodes = this._ambientNodes;
+      this._ambientNodes = null;
+      try {
+        if (this.ctx) {
+          const now = this.ctx.currentTime;
+          nodes.master.gain.setTargetAtTime(0.0001, now, 0.04);
+        }
+        setTimeout(() => {
+          try { nodes.noiseSrc.stop(); } catch (e) {}
+          try { nodes.lfo.stop(); } catch (e) {}
+          try { nodes.humOsc.stop(); } catch (e) {}
+          try { nodes.master.disconnect(); } catch (e) {}
+        }, 160);
+      } catch (e) {
+        // Ignore teardown errors
+      }
     }
 
     _tone(freq, duration, type = 'sine', gainLevel = 0.25, delay = 0, slideTo = null) {

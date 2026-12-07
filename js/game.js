@@ -125,6 +125,9 @@
       this.tapRipples = [];
       this.craneAngles = (cfg.cranes || []).map((_, i) => i * 1.4);
 
+      if (this.audio && typeof this.audio.startAmbient === 'function') {
+        this.audio.startAmbient();
+      }
       this._emitStateChange();
       return this.getSnapshot();
     }
@@ -137,6 +140,13 @@
     setPaused(paused) {
       if (this.status !== 'playing' && this.status !== 'paused') return;
       this.status = paused ? 'paused' : 'playing';
+      if (this.audio) {
+        if (paused && typeof this.audio.stopAmbient === 'function') {
+          this.audio.stopAmbient();
+        } else if (!paused && typeof this.audio.startAmbient === 'function') {
+          this.audio.startAmbient();
+        }
+      }
       this._emitStateChange();
     }
 
@@ -696,7 +706,10 @@
         ratingSub: tier.sub,
       };
 
-      if (this.audio) this.audio.playLevelVictory();
+      if (this.audio) {
+        if (typeof this.audio.stopAmbient === 'function') this.audio.stopAmbient();
+        this.audio.playLevelVictory();
+      }
       if (this.callbacks.onVictory) this.callbacks.onVictory(this.victoryStats);
       this._emitStateChange();
     }
@@ -726,7 +739,10 @@
             : `Remaining stock — Bricks: ${inv.bricks}, Cement: ${inv.cement}, Steel: ${inv.steel}, Planks: ${inv.planks}`,
       };
 
-      if (this.audio) this.audio.playGameFailure();
+      if (this.audio) {
+        if (typeof this.audio.stopAmbient === 'function') this.audio.stopAmbient();
+        this.audio.playGameFailure();
+      }
       if (this.callbacks.onGameOver) this.callbacks.onGameOver(this.failureInfo);
       this._emitStateChange();
     }

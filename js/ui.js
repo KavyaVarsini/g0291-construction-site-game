@@ -27,6 +27,8 @@
         settings: {
           muted: false,
           volume: 0.65,
+          ambientEnabled: true,
+          ambientVolume: 0.35,
           showTips: true,
         },
       };
@@ -245,6 +247,9 @@
         btnSettingMute: document.getElementById('btn-setting-mute'),
         inputVolume: document.getElementById('input-volume'),
         labelVolume: document.getElementById('label-volume'),
+        btnSettingAmbient: document.getElementById('btn-setting-ambient'),
+        inputAmbientVolume: document.getElementById('input-ambient-volume'),
+        labelAmbientVolume: document.getElementById('label-ambient-volume'),
         btnSettingTips: document.getElementById('btn-setting-tips'),
         tutorialBackdrop: document.getElementById('tutorial-backdrop'),
         tutStepBadge: document.getElementById('tut-step-badge'),
@@ -450,9 +455,15 @@
     }
 
     syncAudioUI() {
-      const { muted, volume, showTips } = this.store.data.settings;
+      const { muted, volume, ambientEnabled, ambientVolume, showTips } = this.store.data.settings;
       this.audio.setMuted(muted);
       this.audio.setVolume(volume);
+      if (typeof this.audio.setAmbientEnabled === 'function') {
+        this.audio.setAmbientEnabled(ambientEnabled);
+      }
+      if (typeof this.audio.setAmbientVolume === 'function') {
+        this.audio.setAmbientVolume(ambientVolume);
+      }
 
       if (this.el.btnMenuSound) {
         this.el.btnMenuSound.textContent = muted ? '🔇 Sound: OFF' : '🔊 Sound: ON';
@@ -468,9 +479,20 @@
       }
       if (this.el.inputVolume) {
         this.el.inputVolume.value = Math.round(volume * 100);
+        this.el.inputVolume.disabled = muted;
       }
       if (this.el.labelVolume) {
         this.el.labelVolume.textContent = `${Math.round(volume * 100)}%`;
+      }
+      if (this.el.btnSettingAmbient) {
+        this.el.btnSettingAmbient.textContent = ambientEnabled ? 'ON' : 'OFF';
+      }
+      if (this.el.inputAmbientVolume) {
+        this.el.inputAmbientVolume.value = Math.round((ambientVolume ?? 0.35) * 100);
+        this.el.inputAmbientVolume.disabled = muted || !ambientEnabled;
+      }
+      if (this.el.labelAmbientVolume) {
+        this.el.labelAmbientVolume.textContent = `${Math.round((ambientVolume ?? 0.35) * 100)}%`;
       }
       if (this.el.btnSettingTips) {
         this.el.btnSettingTips.textContent = showTips ? 'ON' : 'OFF';
