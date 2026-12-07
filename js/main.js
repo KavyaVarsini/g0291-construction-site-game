@@ -135,6 +135,13 @@
   });
 
   // ==================== IN-GAME HUD & OVERLAYS ====================
+  document.getElementById('btn-hud-speed').addEventListener('click', () => {
+    audio.playClick();
+    const mult = game.toggleSpeed();
+    ui.updateHUD(false);
+    ui.showToast(mult === 2 ? 'Fast-forward enabled (2×)' : 'Normal speed (1×)', 'info');
+  });
+
   document.getElementById('btn-hud-tutorial').addEventListener('click', () => {
     audio.playClick();
     ui.openPreGameTutorial({ mode: 'resume' });
@@ -369,6 +376,11 @@
       game.triggerKeyboardAction('select');
     } else if (e.code === 'KeyE') {
       game.triggerKeyboardAction('interact');
+    } else if (e.code === 'KeyF') {
+      audio.playClick();
+      const mult = game.toggleSpeed();
+      ui.updateHUD(false);
+      ui.showToast(mult === 2 ? 'Fast-forward enabled (2×)' : 'Normal speed (1×)', 'info');
     } else if (['Digit1', 'Digit2', 'Digit3', 'Digit4'].includes(e.code)) {
       const idx = Number(e.code.replace('Digit', '')) - 1;
       if (MATERIAL_TYPES[idx]) {

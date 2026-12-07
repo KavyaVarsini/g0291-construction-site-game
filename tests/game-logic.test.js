@@ -420,6 +420,46 @@ test('Level 1 hands-on practice tutorial advances step-by-step with actual canva
   assert.equal(tut.tag, 'PRACTICE ✓');
 });
 
+test('Game speed toggle (1x / 2x) doubles simulation progression and delivery countdown speed', () => {
+  const g1 = new ConstructionGame({ headless: true });
+  g1.loadLevel(3);
+  assert.equal(g1.speedMultiplier, 1);
+
+  const g2 = new ConstructionGame({ headless: true });
+  g2.loadLevel(3);
+  assert.equal(g2.toggleSpeed(), 2);
+  assert.equal(g2.speedMultiplier, 2);
+
+  g1.allocateAllForTask('t3-west-found', true);
+  g1.assignWorkerToTask('w1', 't3-west-found');
+  g1.assignWorkerToTask('w2', 't3-west-found');
+
+  g2.allocateAllForTask('t3-west-found', true);
+  g2.assignWorkerToTask('w1', 't3-west-found');
+  g2.assignWorkerToTask('w2', 't3-west-found');
+
+  for (let i = 0; i < 70; i++) {
+    g1.step(0.1);
+    g2.step(0.1);
+  }
+
+  assert.ok(Math.abs(g1.elapsedTime - 7) < 0.001);
+  assert.ok(Math.abs(g2.elapsedTime - 14) < 0.001);
+  assert.ok(
+    g2.taskManager.getById('t3-west-found').progress >
+      g1.taskManager.getById('t3-west-found').progress
+  );
+  assert.ok(
+    g2.getSnapshot().nextDelivery.secondsRemaining <
+      g1.getSnapshot().nextDelivery.secondsRemaining
+  );
+
+  // Toggling back returns to 1x and invalid values clamp to 1
+  assert.equal(g2.toggleSpeed(), 1);
+  assert.equal(g2.setSpeedMultiplier(99), 2);
+  assert.equal(g2.setSpeedMultiplier(-5), 1);
+});
+
 test('All campaign levels (1 through 5) are fully playable and winnable within deadlines', () => {
   const levelIds = Levels.LEVELS.map((l) => l.id);
   assert.ok(levelIds.includes(5), 'Expected Level 5 to be registered in Levels.LEVELS');

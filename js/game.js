@@ -71,6 +71,7 @@
       this.victoryStats = null;
       this.tutorialIndex = 0;
       this._timerWarningEmitted = false;
+      this.speedMultiplier = 1;
     }
 
     loadLevel(levelId) {
@@ -84,6 +85,7 @@
       this.timeLimit = cfg.timeLimit;
       this.score = 0;
       this._timerWarningEmitted = false;
+      this.speedMultiplier = 1;
       this.failureInfo = null;
       this.victoryStats = null;
       this.tutorialIndex = 0;
@@ -153,6 +155,16 @@
     togglePause() {
       if (this.status === 'playing') this.setPaused(true);
       else if (this.status === 'paused') this.setPaused(false);
+    }
+
+    setSpeedMultiplier(multiplier) {
+      this.speedMultiplier = Number(multiplier) >= 2 ? 2 : 1;
+      this._emitStateChange();
+      return this.speedMultiplier;
+    }
+
+    toggleSpeed() {
+      return this.setSpeedMultiplier(this.speedMultiplier === 2 ? 1 : 2);
     }
 
     selectWorker(workerId) {
@@ -494,9 +506,8 @@
     step(dt) {
       if (this.status !== 'playing') return;
       const safeDt = Math.min(0.1, Math.max(0, dt));
-      this.elapsedTime += safeDt;
 
-      // Keyboard cursor movement
+      // Keyboard cursor movement stays at 1x responsiveness
       let kx = 0;
       let ky = 0;
       if (this.keysDown['ArrowLeft'] || this.keysDown['KeyA']) kx -= 1;
@@ -509,6 +520,16 @@
         this.cursor.x = Collision.clamp(this.cursor.x + (kx / norm) * 340 * safeDt, 25, this.width - 25);
         this.cursor.y = Collision.clamp(this.cursor.y + (ky / norm) * 340 * safeDt, 85, this.height - 25);
       }
+
+      const subSteps = this.speedMultiplier === 2 ? 2 : 1;
+      for (let s = 0; s < subSteps; s++) {
+        if (this.status !== 'playing') break;
+        this._stepSimulation(safeDt);
+      }
+    }
+
+    _stepSimulation(safeDt) {
+      this.elapsedTime += safeDt;
 
       // Equipment timers & active speed boosts
       this.equipmentBoosts = {};
@@ -933,6 +954,7 @@
         selectedWorkerId: this.selectedWorkerId,
         selectedTaskId: this.selectedTaskId,
         selectedMaterial: this.selectedMaterial,
+        speedMultiplier: this.speedMultiplier,
         handsOnTutorial,
         tutorialMessage: handsOnTutorial ? handsOnTutorial.message : this.getTutorialMessage(),
       };

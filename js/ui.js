@@ -255,6 +255,7 @@
         btnClearSelection: document.getElementById('btn-clear-selection'),
         toastBanner: document.getElementById('toast-banner'),
         btnMenuSound: document.getElementById('btn-menu-sound'),
+        btnHudSpeed: document.getElementById('btn-hud-speed'),
         btnHudSound: document.getElementById('btn-hud-sound'),
         btnPauseSound: document.getElementById('btn-pause-sound'),
         btnSettingMute: document.getElementById('btn-setting-mute'),
@@ -731,6 +732,13 @@
       this.el.hudWorkers.textContent = `Avail: ${snap.workersSummary.available} | Busy: ${snap.workersSummary.assigned} | Done: ${snap.workersSummary.completedTasks}/${snap.tasks.length}`;
       this.el.hudScore.textContent = `${snap.score}`;
       this.el.hudEfficiency.textContent = `${snap.efficiency}%`;
+
+      if (this.el.btnHudSpeed) {
+        const isFast = snap.speedMultiplier === 2;
+        this.el.btnHudSpeed.textContent = isFast ? '⏩ 2×' : '1×';
+        this.el.btnHudSpeed.classList.toggle('is-fast', isFast);
+        this.el.btnHudSpeed.setAttribute('aria-pressed', String(isFast));
+      }
 
       // Timer display
       this.el.hudTimerPill.classList.remove('is-warning', 'is-critical');
