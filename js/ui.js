@@ -229,6 +229,8 @@
       this.el = {
         levelsGrid: document.getElementById('levels-grid'),
         levelsSummary: document.getElementById('levels-summary'),
+        menuProgressText: document.getElementById('menu-progress-text'),
+        menuProgressFill: document.getElementById('menu-progress-fill'),
         hudLevel: document.getElementById('hud-level'),
         hudProgress: document.getElementById('hud-progress'),
         hudWorkers: document.getElementById('hud-workers'),
@@ -275,6 +277,7 @@
       };
 
       this.syncAudioUI();
+      this.renderMenuProgress();
 
       if (this.el.btnTutPrev) {
         this.el.btnTutPrev.addEventListener('click', () => {
@@ -316,6 +319,7 @@
       });
       this.hideAllOverlays();
       if (name === 'levels') this.renderLevelGrid();
+      if (name === 'menu') this.renderMenuProgress();
     }
 
     hideAllOverlays() {
@@ -509,11 +513,8 @@
       }
     }
 
-    renderLevelGrid() {
-      if (!this.el.levelsGrid) return;
-      this.el.levelsGrid.innerHTML = '';
-
-      const totalLevels = Levels.LEVELS.length;
+    getCampaignStats() {
+      const totalLevels = Levels ? Levels.LEVELS.length : 5;
       let completedCount = 0;
       const gradeCounts = { S: 0, A: 0, B: 0, C: 0 };
 
@@ -524,6 +525,33 @@
           if (rec.rating in gradeCounts) gradeCounts[rec.rating] += 1;
         }
       }
+
+      return { totalLevels, completedCount, gradeCounts };
+    }
+
+    renderMenuProgress() {
+      if (!this.el.menuProgressText || !this.el.menuProgressFill) return;
+      const { totalLevels, completedCount, gradeCounts } = this.getCampaignStats();
+      const pct = totalLevels > 0 ? Math.round((completedCount / totalLevels) * 100) : 0;
+
+      const medalIcons = { S: '🥇', A: '🥈', B: '🥉', C: '🎖' };
+      const medalParts = Object.entries(gradeCounts)
+        .filter(([, count]) => count > 0)
+        .map(([grade, count]) => `${medalIcons[grade]}${grade}×${count}`);
+
+      this.el.menuProgressText.textContent =
+        completedCount > 0
+          ? `${completedCount}/${totalLevels} Levels • ${medalParts.join(' ')}`
+          : `0/${totalLevels} Levels • Ready to Build`;
+      this.el.menuProgressFill.style.width = `${pct}%`;
+      this.el.menuProgressFill.classList.toggle('is-complete', completedCount >= totalLevels);
+    }
+
+    renderLevelGrid() {
+      if (!this.el.levelsGrid) return;
+      this.el.levelsGrid.innerHTML = '';
+
+      const { totalLevels, completedCount, gradeCounts } = this.getCampaignStats();
 
       if (this.el.levelsSummary) {
         this.el.levelsSummary.innerHTML = `

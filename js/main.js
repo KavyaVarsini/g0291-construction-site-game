@@ -120,6 +120,7 @@
     ui.syncAudioUI();
     audio.playClick();
     ui.renderLevelGrid();
+    ui.renderMenuProgress();
     ui.showToast('Campaign progress reset.', 'info');
   });
 

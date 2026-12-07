@@ -200,18 +200,62 @@ html, body {
 
 /* ==================== MAIN MENU ==================== */
 .menu-backdrop {
+  position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   align-items: center;
+  overflow: hidden;
   background:
-    radial-gradient(circle at 20% 20%, rgba(245, 183, 0, 0.16), transparent 40%),
-    radial-gradient(circle at 80% 75%, rgba(29, 111, 165, 0.24), transparent 45%),
+    radial-gradient(circle at 20% 20%, rgba(245, 183, 0, 0.18), transparent 42%),
+    radial-gradient(circle at 80% 75%, rgba(29, 111, 165, 0.26), transparent 46%),
     linear-gradient(160deg, #161E27 0%, #243342 60%, #1B2631 100%);
 }
 
+.menu-backdrop::before {
+  content: "";
+  position: absolute;
+  inset: -48px;
+  background-image:
+    linear-gradient(rgba(140, 211, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(140, 211, 255, 0.06) 1px, transparent 1px);
+  background-size: 48px 48px;
+  animation: blueprintPan 18s linear infinite;
+  pointer-events: none;
+}
+
+.menu-backdrop::after {
+  content: "";
+  position: absolute;
+  width: 420px;
+  height: 420px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(245, 183, 0, 0.14), transparent 70%);
+  top: 12%;
+  left: 10%;
+  animation: glowDrift 11s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+@keyframes blueprintPan {
+  from { transform: translate(0, 0); }
+  to { transform: translate(48px, 48px); }
+}
+
+@keyframes glowDrift {
+  from { transform: translate(0, 0) scale(1); }
+  to { transform: translate(80px, 45px) scale(1.12); }
+}
+
+.hazard-ribbon {
+  position: relative;
+  z-index: 2;
+}
+
 .menu-card {
+  position: relative;
+  z-index: 2;
   width: min(560px, 92vw);
   background: rgba(31, 41, 51, 0.94);
   border: 2px solid var(--slate-600);
@@ -221,7 +265,56 @@ html, body {
   color: var(--white);
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 18px;
+}
+
+.menu-progress {
+  background: rgba(22, 30, 39, 0.85);
+  border: 1px solid var(--slate-700);
+  border-radius: 11px;
+  padding: 10px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.menu-progress__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.menu-progress__label {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--slate-400);
+}
+
+.menu-progress__text {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--yellow);
+}
+
+.menu-progress__track {
+  height: 8px;
+  background: var(--slate-700);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.menu-progress__fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--orange), var(--yellow));
+  border-radius: 999px;
+  transition: width 0.35s ease;
+}
+
+.menu-progress__fill.is-complete {
+  background: linear-gradient(90deg, #22A06B, #57D9A3);
 }
 
 .game-badge {
