@@ -72,14 +72,28 @@ Because all scripts use classic browser namespaces without requiring a bundler, 
   - **Traffic Gates**: Temporarily halt haul-lane vehicles (`STOP`/`GO`) so workers can cross safely.
   - **Turbo Mixer / Tower Crane Boost**: Temporarily boosts construction speed by +35% on matching task types.
 - **Left Click Arrived Delivery Truck**: Unloads incoming supply convoy immediately (+50 score bonus).
+- **Left Click Sky Radar (`RADAR [M]`)**: Show/hide the live Site Radar minimap in the canvas sky strip.
 
 ### Keyboard Controls
 - **`W A S D` / `Arrow Keys`**: Move the on-canvas Site Cursor.
 - **`Space`**: Select or assign at the Site Cursor.
 - **`E`**: Context interact (allocate materials to hovered/selected task, unload delivery truck, or toggle equipment).
 - **`1`–`4`**: Quick-allocate Bricks (`1`), Cement (`2`), Steel (`3`), or Planks (`4`) to the selected task.
+- **`F`**: Toggle `1×` / `2×` simulation fast-forward speed.
+- **`M`**: Toggle the live Canvas Site Radar minimap.
 - **`R`**: Instant restart of the current level.
 - **`Esc`**: Pause or resume gameplay.
+
+---
+
+## UI & Quality-of-Life Features
+
+- **Live Canvas Site Radar & Route Previews:** Animated dashed worker transit paths (gold when moving, red when blocked), inbound delivery convoy approach lanes (`≤ 12s` ETA preview), and a compact sky-bar Site Radar minimap.
+- **Game Speed Toggle (`1× / 2×`):** Speed up build timers and delivery countdowns from the HUD (`⏩ 2×` button or `F` key).
+- **Task Urgency Glow:** Sidebar task cards highlight in orange (`≤ 20s` remaining) and pulse red (`≤ 10s` remaining) as deadlines approach.
+- **Level Stats, Medals & Menu Progress:** Level Selection displays S/A/B/C grade medals, best score, best time, and efficiency %, while the animated Main Menu tracks overall campaign completion (`X/5 Levels`).
+- **Hazard Dark & Blueprint Blue Themes:** Switch menus and panels between **Hazard Dark** and **Blueprint Blue** from the Main Menu or Settings.
+- **Separate Ambient Site Sound:** Toggle synthesized construction yard ambience and adjust its volume independently from sound effects in Settings.
 
 ---
 
@@ -117,7 +131,8 @@ The test suite verifies:
 - Sequential task dependency unlocking and deadline failure triggers
 - Static and moving-vehicle collision resolution
 - Scheduled material deliveries and shortage events
-- Level state reset on restart and `localStorage` campaign progression
+- Level state reset on restart, `localStorage` campaign progression, best stats/efficiency, and UI theme persistence
 - Pre-game tutorial auto-show state, Level 1 hands-on practice progression, and independent ambient audio settings
+- `1× / 2×` game speed sub-stepping, task urgency thresholds, and route preview / minimap toggling
 - PWA `manifest.json` and Service Worker (`sw.js`) precache asset integrity
 - Complete simulated playthroughs proving all 5 levels are solvable within deadlines
