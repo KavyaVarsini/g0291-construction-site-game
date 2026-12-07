@@ -21,6 +21,61 @@
   --font-sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
+body[data-theme="blueprint"] {
+  --yellow: #38BDF8;
+  --yellow-dark: #0284C7;
+  --orange: #F97316;
+  --orange-dark: #C2410C;
+  --blue: #2563EB;
+  --blue-light: #60A5FA;
+  --slate-900: #081830;
+  --slate-800: #0F274A;
+  --slate-700: #183B6E;
+  --slate-600: #29599B;
+  --slate-400: #8BB8F0;
+  --slate-200: #D2E7FF;
+  --slate-100: #EFF6FF;
+}
+
+body[data-theme="blueprint"] .btn--primary {
+  color: #061529;
+  box-shadow: 0 4px 0 #0369A1;
+}
+
+body[data-theme="blueprint"] .btn--primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, #7DD3FC, var(--yellow));
+}
+
+body[data-theme="blueprint"] .menu-backdrop {
+  background:
+    radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.2), transparent 44%),
+    radial-gradient(circle at 82% 76%, rgba(14, 165, 233, 0.24), transparent 46%),
+    linear-gradient(160deg, #061428 0%, #0E2952 58%, #091C38 100%);
+}
+
+body[data-theme="blueprint"] .menu-backdrop::before {
+  background-image:
+    linear-gradient(rgba(125, 211, 252, 0.13) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(125, 211, 252, 0.13) 1px, transparent 1px);
+}
+
+body[data-theme="blueprint"] .menu-card {
+  background: rgba(15, 39, 74, 0.94);
+  border-color: #2E64AD;
+}
+
+body[data-theme="blueprint"] .panel-page {
+  background:
+    linear-gradient(rgba(125, 211, 252, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(125, 211, 252, 0.06) 1px, transparent 1px),
+    linear-gradient(170deg, #07162C, #0F274A);
+  background-size: 40px 40px, 40px 40px, 100% 100%;
+}
+
+body[data-theme="blueprint"] .canvas-stage {
+  background: #0B2142;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -373,6 +428,13 @@ html, body {
   gap: 10px;
   padding-top: 10px;
   border-top: 1px solid var(--slate-700);
+}
+
+.menu-footer__chips {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .menu-tip {

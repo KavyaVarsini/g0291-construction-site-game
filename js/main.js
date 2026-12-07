@@ -33,6 +33,14 @@
     if (!store.data.settings.muted) audio.playClick();
   }
 
+  function toggleTheme() {
+    store.data.settings.theme =
+      store.data.settings.theme === 'blueprint' ? 'dark' : 'blueprint';
+    store.save();
+    ui.syncAudioUI();
+    audio.playClick();
+  }
+
   // ==================== NAVIGATION & MENU BUTTONS ====================
   document.getElementById('btn-play').addEventListener('click', () => {
     audio.playClick();
@@ -77,9 +85,11 @@
 
   // Sound & Settings controls
   document.getElementById('btn-menu-sound').addEventListener('click', toggleMute);
+  document.getElementById('btn-menu-theme').addEventListener('click', toggleTheme);
   document.getElementById('btn-hud-sound').addEventListener('click', toggleMute);
   document.getElementById('btn-pause-sound').addEventListener('click', toggleMute);
   document.getElementById('btn-setting-mute').addEventListener('click', toggleMute);
+  document.getElementById('btn-setting-theme').addEventListener('click', toggleTheme);
 
   document.getElementById('input-volume').addEventListener('input', (e) => {
     store.data.settings.volume = Number(e.target.value) / 100;

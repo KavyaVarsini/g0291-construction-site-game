@@ -73,9 +73,14 @@
           </div>
 
           <div class="menu-footer">
-            <button id="btn-menu-sound" class="btn btn--chip" type="button" aria-pressed="false">
-              🔊 Sound: ON
-            </button>
+            <div class="menu-footer__chips">
+              <button id="btn-menu-sound" class="btn btn--chip" type="button" aria-pressed="false">
+                🔊 Sound: ON
+              </button>
+              <button id="btn-menu-theme" class="btn btn--chip" type="button" title="Switch UI Theme">
+                🎨 Theme: Dark
+              </button>
+            </div>
             <span id="pwa-status" class="pwa-status hidden"></span>
             <span class="menu-tip">Controls: Mouse + WASD/Arrows • Space • E • R • Esc</span>
           </div>
@@ -190,6 +195,13 @@
               <input id="input-ambient-volume" type="range" min="0" max="100" value="35" />
               <span id="label-ambient-volume">35%</span>
             </div>
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong>UI Theme</strong>
+              <p>Switch menus and panels between Hazard Dark and Blueprint Blue</p>
+            </div>
+            <button id="btn-setting-theme" class="btn btn--secondary" type="button">🎨 Hazard Dark</button>
           </div>
           <div class="setting-row">
             <div>

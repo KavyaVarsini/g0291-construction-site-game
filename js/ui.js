@@ -29,6 +29,7 @@
           volume: 0.65,
           ambientEnabled: true,
           ambientVolume: 0.35,
+          theme: 'dark',
           showTips: true,
         },
       };
@@ -262,6 +263,8 @@
         btnSettingAmbient: document.getElementById('btn-setting-ambient'),
         inputAmbientVolume: document.getElementById('input-ambient-volume'),
         labelAmbientVolume: document.getElementById('label-ambient-volume'),
+        btnSettingTheme: document.getElementById('btn-setting-theme'),
+        btnMenuTheme: document.getElementById('btn-menu-theme'),
         btnSettingTips: document.getElementById('btn-setting-tips'),
         tutorialBackdrop: document.getElementById('tutorial-backdrop'),
         tutStepBadge: document.getElementById('tut-step-badge'),
@@ -469,7 +472,12 @@
     }
 
     syncAudioUI() {
-      const { muted, volume, ambientEnabled, ambientVolume, showTips } = this.store.data.settings;
+      const { muted, volume, ambientEnabled, ambientVolume, theme, showTips } = this.store.data.settings;
+      const activeTheme = theme === 'blueprint' ? 'blueprint' : 'dark';
+      if (typeof document !== 'undefined' && document.body) {
+        document.body.dataset.theme = activeTheme;
+      }
+
       this.audio.setMuted(muted);
       this.audio.setVolume(volume);
       if (typeof this.audio.setAmbientEnabled === 'function') {
@@ -507,6 +515,14 @@
       }
       if (this.el.labelAmbientVolume) {
         this.el.labelAmbientVolume.textContent = `${Math.round((ambientVolume ?? 0.35) * 100)}%`;
+      }
+      if (this.el.btnSettingTheme) {
+        this.el.btnSettingTheme.textContent =
+          activeTheme === 'blueprint' ? '📐 Blueprint Blue' : '🎨 Hazard Dark';
+      }
+      if (this.el.btnMenuTheme) {
+        this.el.btnMenuTheme.textContent =
+          activeTheme === 'blueprint' ? '📐 Theme: Blueprint' : '🎨 Theme: Dark';
       }
       if (this.el.btnSettingTips) {
         this.el.btnSettingTips.textContent = showTips ? 'ON' : 'OFF';
