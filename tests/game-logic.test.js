@@ -352,6 +352,62 @@ test('AudioEngine and ProgressStore manage ambient site sound independently from
   assert.equal(reloaded.data.settings.volume, 0.65);
 });
 
+test('Level 1 hands-on practice tutorial advances step-by-step with actual canvas clicks', () => {
+  const game = new ConstructionGame({ headless: true });
+  game.loadLevel(1);
+
+  const w1 = game.workerManager.getById('w1');
+  const w2 = game.workerManager.getById('w2');
+  const foundation = game.taskManager.getById('t1-foundation');
+  const bricks = game.taskManager.getById('t1-bricks');
+  const mixer = game.equipment.find((e) => e.id === 'eq-mixer-1');
+
+  // Step 1: Prompts to click worker
+  let tut = game.getHandsOnTutorialState();
+  assert.equal(tut.step, 1);
+  assert.equal(tut.canvasTarget.kind, 'worker');
+
+  // Click worker on canvas -> Step 2 (assign to foundation)
+  game.handleCanvasClick(w1.x, w1.y);
+  tut = game.getHandsOnTutorialState();
+  assert.equal(tut.step, 2);
+  assert.equal(tut.canvasTarget.id, foundation.id);
+
+  // Click foundation on canvas -> Step 3 (supply materials)
+  game.handleCanvasClick(foundation.x, foundation.y);
+  tut = game.getHandsOnTutorialState();
+  assert.equal(tut.step, 3);
+  assert.equal(tut.uiHighlight, 'alloc-btn');
+
+  // Click foundation again to supply materials -> Step 4 (click mixer boost)
+  game.handleCanvasClick(foundation.x, foundation.y);
+  tut = game.getHandsOnTutorialState();
+  assert.equal(tut.step, 4);
+  assert.equal(tut.canvasTarget.id, mixer.id);
+
+  // Click mixer -> still Step 4 (waiting for foundation completion)
+  game.handleCanvasClick(mixer.x + 10, mixer.y + 10);
+  assert.equal(mixer.engaged, true);
+
+  // Advance simulation until Foundation finishes -> Step 5 (Brick Laying)
+  for (let i = 0; i < 300; i++) {
+    game.step(0.1);
+    if (foundation.status === 'completed') break;
+  }
+  assert.equal(foundation.status, 'completed');
+  tut = game.getHandsOnTutorialState();
+  assert.equal(tut.step, 5);
+  assert.equal(tut.canvasTarget.id, bricks.id);
+
+  // Allocate bricks & assign both workers -> done!
+  game.allocateAllForTask(bricks.id, true);
+  game.assignWorkerToTask(w1.id, bricks.id);
+  game.assignWorkerToTask(w2.id, bricks.id);
+  tut = game.getHandsOnTutorialState();
+  assert.equal(tut.done, true);
+  assert.equal(tut.tag, 'PRACTICE ✓');
+});
+
 test('All four levels (1, 2, 3, and 4) are fully playable and winnable within deadlines', () => {
   for (const levelId of [1, 2, 3, 4]) {
     const game = createBotPlaythrough(levelId);

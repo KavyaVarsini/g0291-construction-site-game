@@ -383,10 +383,11 @@
           y >= rect.y - 22 - taskPad &&
           y <= rect.y + rect.height + taskPad
         ) {
+          const hadWorkerSelected = Boolean(this.selectedWorkerId);
           const prevTask = this.selectedTaskId;
           this.selectTask(t.id);
           // If clicking an already-selected unlocked task with no worker selected, allocate missing materials
-          if (!this.selectedWorkerId && prevTask === t.id && !t.hasAllMaterials()) {
+          if (!hadWorkerSelected && !this.selectedWorkerId && prevTask === t.id && !t.hasAllMaterials()) {
             this.allocateAllForTask(t.id, false);
           }
           return;
@@ -764,7 +765,141 @@
       }
     }
 
+    getHandsOnTutorialState() {
+      if (!this.levelConfig || this.levelId !== 1) return null;
+
+      const foundation = this.taskManager ? this.taskManager.getById('t1-foundation') : null;
+      const bricks = this.taskManager ? this.taskManager.getById('t1-bricks') : null;
+      const mixer = this.equipment ? this.equipment.find((e) => e.id === 'eq-mixer-1') : null;
+      if (!foundation || !bricks) return null;
+
+      const foundAssigned = this.workerManager.getAssignedToTask(foundation.id);
+
+      // Phase 1: Foundation Preparation
+      if (foundation.status !== 'completed') {
+        if (foundAssigned.length === 0) {
+          if (!this.selectedWorkerId) {
+            const idleWorker =
+              this.workerManager.workers.find((w) => !w.isAssigned()) ||
+              this.workerManager.workers[0];
+            return {
+              step: 1,
+              total: 5,
+              tag: 'PRACTICE 1/5',
+              message: `Click ${idleWorker ? idleWorker.name : 'a worker'} on the site map (or Crew Roster) to select them.`,
+              canvasTarget: idleWorker
+                ? { kind: 'worker', id: idleWorker.id, label: 'CLICK WORKER' }
+                : null,
+              uiHighlight: 'worker-chip',
+              done: false,
+            };
+          }
+
+          const selW = this.workerManager.getById(this.selectedWorkerId);
+          return {
+            step: 2,
+            total: 5,
+            tag: 'PRACTICE 2/5',
+            message: `Now click Foundation Preparation to assign ${selW ? selW.name : 'the worker'}!`,
+            canvasTarget: { kind: 'task', id: foundation.id, label: 'CLICK TO ASSIGN' },
+            uiHighlight: 'assign-btn',
+            done: false,
+          };
+        }
+
+        if (!foundation.hasAllMaterials()) {
+          return {
+            step: 3,
+            total: 5,
+            tag: 'PRACTICE 3/5',
+            message:
+              'Click Foundation Preparation again (or "Allocate Materials" / press E) to supply Cement & Planks.',
+            canvasTarget: { kind: 'task', id: foundation.id, label: 'SUPPLY MATERIALS' },
+            uiHighlight: 'alloc-btn',
+            done: false,
+          };
+        }
+
+        if (mixer && !mixer.engaged && mixer.cooldown <= 0) {
+          return {
+            step: 4,
+            total: 5,
+            tag: 'PRACTICE 4/5',
+            message:
+              'Nice! Click the Cement Mixer below for a +35% speed boost while Foundation finishes.',
+            canvasTarget: { kind: 'equipment', id: mixer.id, label: 'CLICK MIXER +35%' },
+            uiHighlight: null,
+            done: false,
+          };
+        }
+
+        return {
+          step: 4,
+          total: 5,
+          tag: 'PRACTICE 4/5',
+          message: 'Building Foundation! Wait for completion to unlock Brick Laying.',
+          canvasTarget: null,
+          uiHighlight: null,
+          done: false,
+        };
+      }
+
+      // Phase 2: Brick Laying
+      const bricksAssigned = this.workerManager.getAssignedToTask(bricks.id);
+      if (!bricks.hasAllMaterials()) {
+        return {
+          step: 5,
+          total: 5,
+          tag: 'PRACTICE 5/5',
+          message:
+            'Brick Laying unlocked! Click Brick Laying (or "Allocate Materials") to supply Bricks & Cement.',
+          canvasTarget: { kind: 'task', id: bricks.id, label: 'SUPPLY BRICKS' },
+          uiHighlight: 'alloc-btn',
+          done: false,
+        };
+      }
+
+      if (bricksAssigned.length < bricks.requiredWorkers) {
+        if (!this.selectedWorkerId) {
+          const idle = this.workerManager.workers.find((w) => w.assignedTaskId !== bricks.id);
+          return {
+            step: 5,
+            total: 5,
+            tag: 'PRACTICE 5/5',
+            message: `Select ${idle ? idle.name : 'an idle worker'} and assign both workers to Brick Laying!`,
+            canvasTarget: idle
+              ? { kind: 'worker', id: idle.id, label: 'SELECT WORKER' }
+              : null,
+            uiHighlight: 'worker-chip',
+            done: false,
+          };
+        }
+
+        return {
+          step: 5,
+          total: 5,
+          tag: 'PRACTICE 5/5',
+          message: 'Click Brick Laying to assign your selected worker!',
+          canvasTarget: { kind: 'task', id: bricks.id, label: 'ASSIGN WORKER' },
+          uiHighlight: 'assign-btn',
+          done: false,
+        };
+      }
+
+      return {
+        step: 5,
+        total: 5,
+        tag: 'PRACTICE ✓',
+        message: 'Great job! Both workers and materials are set — watch them complete the build!',
+        canvasTarget: null,
+        uiHighlight: null,
+        done: true,
+      };
+    }
+
     getTutorialMessage() {
+      const handsOn = this.getHandsOnTutorialState();
+      if (handsOn) return handsOn.message;
       if (!this.levelConfig || !this.levelConfig.tutorialSteps) return null;
       const steps = this.levelConfig.tutorialSteps;
       if (steps.length === 0) return null;
@@ -776,6 +911,7 @@
       const wSummary = this.workerManager.getSummary();
       const completedTasks = this.taskManager.tasks.filter((t) => t.status === 'completed').length;
       const nextDel = this.resourceManager.getNextScheduledDelivery(this.elapsedTime);
+      const handsOnTutorial = this.getHandsOnTutorialState();
 
       return {
         levelId: this.levelId,
@@ -797,7 +933,8 @@
         selectedWorkerId: this.selectedWorkerId,
         selectedTaskId: this.selectedTaskId,
         selectedMaterial: this.selectedMaterial,
-        tutorialMessage: this.getTutorialMessage(),
+        handsOnTutorial,
+        tutorialMessage: handsOnTutorial ? handsOnTutorial.message : this.getTutorialMessage(),
       };
     }
 
@@ -817,8 +954,101 @@
       this._drawMovingBlockers(ctx);
       this._drawWorkers(ctx);
       this._drawCranes(ctx);
+      this._drawTutorialBeacon(ctx);
       this._drawParticlesAndText(ctx);
       this._drawCursor(ctx);
+    }
+
+    _drawTutorialBeacon(ctx) {
+      if (this.status !== 'playing') return;
+      const state = this.getHandsOnTutorialState();
+      if (!state || !state.canvasTarget) return;
+
+      const target = state.canvasTarget;
+      const pulse = 0.5 + 0.5 * Math.sin(Date.now() * 0.007);
+      const bob = Math.sin(Date.now() * 0.008) * 4;
+
+      let cx = 0;
+      let topY = 0;
+
+      ctx.save();
+      ctx.strokeStyle = '#FFE066';
+      ctx.lineWidth = 3 + pulse * 1.5;
+      ctx.setLineDash([7, 5]);
+
+      if (target.kind === 'worker') {
+        const w = this.workerManager.getById(target.id);
+        if (!w) {
+          ctx.restore();
+          return;
+        }
+        cx = w.x;
+        topY = w.y - w.radius - 16;
+        ctx.beginPath();
+        ctx.arc(w.x, w.y, w.radius + 10 + pulse * 5, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (target.kind === 'task') {
+        const t = this.taskManager.getById(target.id);
+        if (!t) {
+          ctx.restore();
+          return;
+        }
+        const r = t.getRect();
+        const pad = 5 + pulse * 4;
+        cx = t.x;
+        topY = r.y - 26;
+        ctx.strokeRect(r.x - pad, r.y - 22 - pad, r.width + pad * 2, r.height + 22 + pad * 2);
+      } else if (target.kind === 'equipment') {
+        const eq = this.equipment.find((e) => e.id === target.id);
+        if (!eq) {
+          ctx.restore();
+          return;
+        }
+        const pad = 5 + pulse * 4;
+        cx = eq.x + eq.width / 2;
+        topY = eq.y - 8;
+        ctx.strokeRect(eq.x - pad, eq.y - pad, eq.width + pad * 2, eq.height + pad * 2);
+      } else {
+        ctx.restore();
+        return;
+      }
+
+      ctx.setLineDash([]);
+
+      // Floating callout pill + downward pointer arrow
+      const label = target.label || 'HERE';
+      ctx.font = 'bold 11px Segoe UI, sans-serif';
+      const pillW = Math.max(96, ctx.measureText(label).width + 20);
+      const pillH = 22;
+      const py = Math.max(82, topY - 26 + bob);
+      const px = Collision.clamp(cx - pillW / 2, 10, this.width - pillW - 10);
+
+      ctx.fillStyle = '#F5B700';
+      ctx.strokeStyle = '#161E27';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') {
+        ctx.roundRect(px, py, pillW, pillH, 7);
+      } else {
+        ctx.rect(px, py, pillW, pillH);
+      }
+      ctx.fill();
+      ctx.stroke();
+
+      // Pointer triangle
+      const arrowX = Collision.clamp(cx, px + 14, px + pillW - 14);
+      ctx.beginPath();
+      ctx.moveTo(arrowX - 6, py + pillH);
+      ctx.lineTo(arrowX + 6, py + pillH);
+      ctx.lineTo(arrowX, py + pillH + 7);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#161E27';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, px + pillW / 2, py + pillH / 2 + 0.5);
+      ctx.restore();
     }
 
     _drawEnvironment(ctx) {

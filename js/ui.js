@@ -235,6 +235,7 @@
         tasksSummary: document.getElementById('tasks-summary'),
         taskList: document.getElementById('task-list'),
         tutorialBanner: document.getElementById('tutorial-banner'),
+        tutorialTag: document.querySelector('#tutorial-banner .tutorial-tag'),
         tutorialText: document.getElementById('tutorial-text'),
         btnDismissTip: document.getElementById('btn-dismiss-tip'),
         selectionBanner: document.getElementById('selection-banner'),
@@ -653,8 +654,13 @@
       }
 
       // Tutorial banner
+      const handsOn = snap.handsOnTutorial;
       if (this.store.data.settings.showTips && !this.tipsDismissed && snap.tutorialMessage) {
         this.el.tutorialBanner.classList.remove('hidden');
+        this.el.tutorialBanner.classList.toggle('is-done', Boolean(handsOn && handsOn.done));
+        if (this.el.tutorialTag) {
+          this.el.tutorialTag.textContent = handsOn ? handsOn.tag : 'GUIDE';
+        }
         this.el.tutorialText.textContent = snap.tutorialMessage;
       } else {
         this.el.tutorialBanner.classList.add('hidden');
@@ -700,6 +706,7 @@
         snap.selectedWorkerId,
         snap.selectedTaskId,
         snap.selectedMaterial,
+        handsOn ? `${handsOn.tag}:${handsOn.uiHighlight || ''}` : '',
         Object.values(snap.inventory).join(','),
         snap.workers.map((w) => `${w.id}:${w.assignedTaskId}:${w.state}`).join('|'),
         snap.tasks
@@ -723,10 +730,22 @@
 
     _renderWorkersPanel(snap) {
       this.el.workerList.innerHTML = '';
+      const highlightWorker =
+        snap.handsOnTutorial && snap.handsOnTutorial.uiHighlight === 'worker-chip';
+      const targetWorkerId =
+        snap.handsOnTutorial &&
+        snap.handsOnTutorial.canvasTarget &&
+        snap.handsOnTutorial.canvasTarget.kind === 'worker'
+          ? snap.handsOnTutorial.canvasTarget.id
+          : null;
+
       for (const w of snap.workers) {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = `worker-chip ${w.id === snap.selectedWorkerId ? 'is-selected' : ''}`;
+        const isTutTarget = highlightWorker && w.id === targetWorkerId;
+        btn.className = `worker-chip ${w.id === snap.selectedWorkerId ? 'is-selected' : ''} ${
+          isTutTarget ? 'is-tut-pulse' : ''
+        }`;
         const assignedTask = w.assignedTaskId
           ? this.game.taskManager.getById(w.assignedTaskId)
           : null;
@@ -845,11 +864,19 @@
         if (t.status !== 'completed' && t.status !== 'locked' && t.status !== 'failed') {
           const actions = document.createElement('div');
           actions.className = 'task-item__actions';
+          const tut = snap.handsOnTutorial;
+          const isTutTask =
+            tut &&
+            tut.canvasTarget &&
+            tut.canvasTarget.kind === 'task' &&
+            tut.canvasTarget.id === t.id;
 
           if (!t.hasAllMaterials()) {
             const allocBtn = document.createElement('button');
             allocBtn.type = 'button';
-            allocBtn.className = 'btn btn--sm btn--accent';
+            allocBtn.className = `btn btn--sm btn--accent ${
+              isTutTask && tut.uiHighlight === 'alloc-btn' ? 'is-tut-pulse' : ''
+            }`;
             allocBtn.textContent = 'Allocate Materials';
             allocBtn.addEventListener('click', () => {
               this.game.selectedTaskId = t.id;
@@ -861,7 +888,9 @@
           if (snap.selectedWorkerId && assigned < t.requiredWorkers) {
             const assignBtn = document.createElement('button');
             assignBtn.type = 'button';
-            assignBtn.className = 'btn btn--sm btn--primary';
+            assignBtn.className = `btn btn--sm btn--primary ${
+              isTutTask && tut.uiHighlight === 'assign-btn' ? 'is-tut-pulse' : ''
+            }`;
             assignBtn.textContent = 'Assign Worker';
             assignBtn.addEventListener('click', () => {
               this.game.assignWorkerToTask(snap.selectedWorkerId, t.id);
