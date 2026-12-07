@@ -12,7 +12,7 @@ const Tasks = require('../js/tasks.js');
 const Levels = require('../js/levels.js');
 const { AudioEngine } = require('../js/audio.js');
 const { ConstructionGame } = require('../js/game.js');
-const { ProgressStore } = require('../js/ui.js');
+const { ProgressStore, GameUI } = require('../js/ui.js');
 
 function createBotPlaythrough(levelId) {
   const game = new ConstructionGame({ headless: true });
@@ -458,6 +458,20 @@ test('Game speed toggle (1x / 2x) doubles simulation progression and delivery co
   assert.equal(g2.toggleSpeed(), 1);
   assert.equal(g2.setSpeedMultiplier(99), 2);
   assert.equal(g2.setSpeedMultiplier(-5), 1);
+});
+
+test('Task urgency helper highlights tasks under 20s (warning) and 10s (critical)', () => {
+  const getUrgency = GameUI.prototype._getTaskUrgency;
+  const timed = new Tasks.Task({ id: 't1', name: 'Timed', deadline: 50 });
+  const untimed = new Tasks.Task({ id: 't2', name: 'Untimed', deadline: null });
+
+  assert.equal(getUrgency(untimed, 45), '');
+  assert.equal(getUrgency(timed, 20), ''); // 30s left
+  assert.equal(getUrgency(timed, 30), 'warning'); // 20s left
+  assert.equal(getUrgency(timed, 40), 'critical'); // 10s left
+
+  timed.status = 'completed';
+  assert.equal(getUrgency(timed, 45), '');
 });
 
 test('All campaign levels (1 through 5) are fully playable and winnable within deadlines', () => {

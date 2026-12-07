@@ -912,6 +912,7 @@
       for (const t of snap.tasks) {
         const card = document.createElement('div');
         const isSel = t.id === snap.selectedTaskId;
+        const urgency = this._getTaskUrgency(t, snap.elapsedTime);
         card.className = `task-item ${isSel ? 'is-selected' : ''} ${
           t.status === 'completed'
             ? 'is-done'
@@ -919,6 +920,12 @@
             ? 'is-locked'
             : t.status === 'failed'
             ? 'is-failed'
+            : ''
+        } ${
+          urgency === 'critical'
+            ? 'is-urgent-critical'
+            : urgency === 'warning'
+            ? 'is-urgent-warning'
             : ''
         }`;
         card.dataset.taskId = t.id;
@@ -1023,6 +1030,21 @@
       }
     }
 
+    _getTaskUrgency(task, elapsedTime) {
+      if (
+        !task ||
+        task.deadline === null ||
+        task.status === 'completed' ||
+        task.status === 'failed'
+      ) {
+        return '';
+      }
+      const rem = task.getDeadlineRemaining(elapsedTime);
+      if (rem <= 10) return 'critical';
+      if (rem <= 20) return 'warning';
+      return '';
+    }
+
     _updateTaskProgressInPlace(snap) {
       for (const t of snap.tasks) {
         const card = this.el.taskList.querySelector(`[data-task-id="${t.id}"]`);
@@ -1033,6 +1055,9 @@
         if (dl && t.deadline !== null && t.status !== 'completed') {
           dl.textContent = `⏱ ${Math.ceil(t.getDeadlineRemaining(snap.elapsedTime))}s`;
         }
+        const urgency = this._getTaskUrgency(t, snap.elapsedTime);
+        card.classList.toggle('is-urgent-warning', urgency === 'warning');
+        card.classList.toggle('is-urgent-critical', urgency === 'critical');
       }
     }
   }
