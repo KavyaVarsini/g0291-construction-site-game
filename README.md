@@ -31,7 +31,7 @@ g0291-construction-site/
 │   ├── resources.js         # Material inventory, allocations, wastage, deliveries & shortages
 │   ├── workers.js           # Worker sprites, obstacle steering, single-task enforcement & reassignment
 │   ├── tasks.js             # Construction activities, dependencies, deadlines & progress
-│   ├── levels.js            # 5 playable level definitions & coordinates
+│   ├── levels.js            # 6 playable level definitions & coordinates
 │   ├── game.js              # Core simulation loop, hands-on tutorial beacons & 2D Canvas renderer
 │   ├── ui.js                # HUD, side command panel, pre-game briefing & localStorage progression
 │   └── main.js              # App bootstrap, input handling, PWA install/SW & animation loop
@@ -91,13 +91,13 @@ Because all scripts use classic browser namespaces without requiring a bundler, 
 - **Live Canvas Site Radar & Route Previews:** Animated dashed worker transit paths (gold when moving, red when blocked), inbound delivery convoy approach lanes (`≤ 12s` ETA preview), and a compact sky-bar Site Radar minimap.
 - **Game Speed Toggle (`1× / 2×`):** Speed up build timers and delivery countdowns from the HUD (`⏩ 2×` button or `F` key).
 - **Task Urgency Glow:** Sidebar task cards highlight in orange (`≤ 20s` remaining) and pulse red (`≤ 10s` remaining) as deadlines approach.
-- **Level Stats, Medals & Menu Progress:** Level Selection displays S/A/B/C grade medals, best score, best time, and efficiency %, while the animated Main Menu tracks overall campaign completion (`X/5 Levels`).
+- **Level Stats, Medals & Menu Progress:** Level Selection displays S/A/B/C grade medals, best score, best time, and efficiency %, while the animated Main Menu tracks overall campaign completion (`X/6 Levels`).
 - **Hazard Dark & Blueprint Blue Themes:** Switch menus and panels between **Hazard Dark** and **Blueprint Blue** from the Main Menu or Settings.
 - **Separate Ambient Site Sound:** Toggle synthesized construction yard ambience and adjust its volume independently from sound effects in Settings.
 
 ---
 
-## Five-Level Campaign
+## Six-Level Campaign
 
 1. **Level 1 – Construction Basics (Easy)**
    - *Mechanics:* Pre-game Site Briefing + 5-step Hands-On Practice tutorial with live canvas beacons, 2 workers, generous materials, no countdown timer.
@@ -114,6 +114,9 @@ Because all scripts use classic browser namespaces without requiring a bundler, 
 5. **Level 5 – Night Shift Skyscraper (Expert)**
    - *Mechanics:* Night-shift floodlit theme, 6 workers (including Crane Tech Elena), 230s countdown timer, dual boost stations (`Night Concrete Plant` & `Skyline Crane Boost`), 2 haul gates, temporary `Crane Rigging Zone` hazard, 3 night supply convoys, and a moisture-damaged cement shortage alert.
    - *Tasks:* Deep Footings, Utility Conduits, Tower Concrete Core, High-Rise Steel Truss, Glass & Brick Facade, Skyline Roof & Helipad.
+6. **Level 6 – Stormy Harbor Bridge (Master)**
+   - *Mechanics:* Monsoon storm theme with animated rain (`-10%` speed on unboosted tasks), 6 workers, 245s countdown timer, dual boost stations (`Storm Concrete Plant` & `Harbor Crane Boost`), 2 haul gates, temporary `Flooded Drainage Trench` hazard, 3 harbor supply convoys, and a plank washout shortage alert.
+   - *Tasks:* West Pier Caisson, East Pier Caisson, Cable Anchorage, Steel Span Girders, Approach Masonry Deck, Tower Cap & Canopy.
 
 ---
 
@@ -135,4 +138,4 @@ The test suite verifies:
 - Pre-game tutorial auto-show state, Level 1 hands-on practice progression, and independent ambient audio settings
 - `1× / 2×` game speed sub-stepping, task urgency thresholds, and route preview / minimap toggling
 - PWA `manifest.json` and Service Worker (`sw.js`) precache asset integrity
-- Complete simulated playthroughs proving all 5 levels are solvable within deadlines
+- Complete simulated playthroughs proving all 6 levels are solvable within deadlines

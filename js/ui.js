@@ -608,9 +608,16 @@
             </div>
           `;
 
+        const themeTag =
+          lvl.theme === 'night'
+            ? ' • 🌙 NIGHT'
+            : lvl.theme === 'storm'
+            ? ' • ⛈ STORM'
+            : '';
+
         card.innerHTML = `
           <div class="level-card__top">
-            <span class="eyebrow">LEVEL ${lvl.id}${lvl.theme === 'night' ? ' • 🌙 NIGHT' : ''}</span>
+            <span class="eyebrow">LEVEL ${lvl.id}${themeTag}</span>
             <div class="level-card__badges">
               ${medalHtml}
               <span class="level-diff level-diff--${lvl.diffClass}">${lvl.difficulty}</span>

@@ -499,9 +499,10 @@ test('Route preview data tracks moving workers and inbound delivery convoys', ()
   assert.equal(game.showMinimap, false);
 });
 
-test('All campaign levels (1 through 5) are fully playable and winnable within deadlines', () => {
+test('All campaign levels (1 through 6) are fully playable and winnable within deadlines', () => {
   const levelIds = Levels.LEVELS.map((l) => l.id);
   assert.ok(levelIds.includes(5), 'Expected Level 5 to be registered in Levels.LEVELS');
+  assert.ok(levelIds.includes(6), 'Expected Level 6 to be registered in Levels.LEVELS');
   for (const levelId of levelIds) {
     const game = createBotPlaythrough(levelId);
     assert.equal(

@@ -540,8 +540,11 @@
     _stepSimulation(safeDt) {
       this.elapsedTime += safeDt;
 
-      // Equipment timers & active speed boosts
-      this.equipmentBoosts = {};
+      // Equipment timers & active speed boosts (storm slows unboosted work by 10%)
+      const isStorm = this.levelConfig && this.levelConfig.theme === 'storm';
+      this.equipmentBoosts = isStorm
+        ? { foundation: 0.9, concrete: 0.9, steel: 0.9, bricks: 0.9, walls: 0.9, roof: 0.9 }
+        : {};
       for (const eq of this.equipment) {
         if (eq.engaged) {
           eq.timer -= safeDt;
@@ -1039,6 +1042,7 @@
       this._drawMovingBlockers(ctx);
       this._drawWorkers(ctx);
       this._drawCranes(ctx);
+      this._drawWeatherOverlay(ctx);
       this._drawMinimap(ctx);
       this._drawTutorialBeacon(ctx);
       this._drawParticlesAndText(ctx);
@@ -1338,14 +1342,48 @@
       ctx.restore();
     }
 
+    _drawWeatherOverlay(ctx) {
+      if (!this.levelConfig || this.levelConfig.theme !== 'storm') return;
+      ctx.save();
+      const t = (Date.now() * 0.45) % 1000;
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.34)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      for (let i = 0; i < 68; i++) {
+        const rx = ((i * 157 + t * 0.45) % (this.width + 60)) - 30;
+        const ry = ((i * 97 + t * 1.15) % (this.height - 60)) + 50;
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx - 7, ry + 18);
+      }
+      ctx.stroke();
+
+      // Subtle storm indicator pill on top-left of yard
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+      ctx.strokeStyle = '#38BDF8';
+      ctx.lineWidth = 1.2;
+      ctx.fillRect(190, 82, 102, 19);
+      ctx.strokeRect(190, 82, 102, 19);
+      ctx.fillStyle = '#BAE6FD';
+      ctx.font = 'bold 9px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('⛈ RAIN: -10% SPD', 241, 91.5);
+      ctx.restore();
+    }
+
     _drawEnvironment(ctx) {
-      const isNight = this.levelConfig && this.levelConfig.theme === 'night';
+      const theme = this.levelConfig ? this.levelConfig.theme : 'day';
+      const isNight = theme === 'night';
+      const isStorm = theme === 'storm';
 
       // Sky header strip
       const skyGrad = ctx.createLinearGradient(0, 0, 0, 74);
       if (isNight) {
         skyGrad.addColorStop(0, '#0B1320');
         skyGrad.addColorStop(1, '#1E2D42');
+      } else if (isStorm) {
+        skyGrad.addColorStop(0, '#263646');
+        skyGrad.addColorStop(1, '#4C6378');
       } else {
         skyGrad.addColorStop(0, '#4FA3D1');
         skyGrad.addColorStop(1, '#98D4F5');
@@ -1372,13 +1410,15 @@
         ctx.arc(987, 28, 13, 0, Math.PI * 2);
         ctx.fill();
       } else {
-        // Sun & clouds
-        ctx.fillStyle = '#FFE066';
-        ctx.beginPath();
-        ctx.arc(980, 34, 20, 0, Math.PI * 2);
-        ctx.fill();
+        // Sun (hidden during storm) & clouds
+        if (!isStorm) {
+          ctx.fillStyle = '#FFE066';
+          ctx.beginPath();
+          ctx.arc(980, 34, 20, 0, Math.PI * 2);
+          ctx.fill();
+        }
 
-        ctx.fillStyle = 'rgba(255,255,255,0.82)';
+        ctx.fillStyle = isStorm ? 'rgba(51, 65, 85, 0.88)' : 'rgba(255,255,255,0.82)';
         const drawCloud = (cx, cy, s) => {
           ctx.beginPath();
           ctx.arc(cx, cy, 13 * s, 0, Math.PI * 2);
@@ -1389,10 +1429,13 @@
         drawCloud(130, 34, 1.0);
         drawCloud(460, 26, 0.85);
         drawCloud(740, 38, 1.1);
+        if (isStorm) {
+          drawCloud(945, 28, 1.15);
+        }
       }
 
       // Distant city silhouette
-      ctx.fillStyle = isNight ? '#16202C' : '#52606D';
+      ctx.fillStyle = isNight ? '#16202C' : isStorm ? '#334155' : '#52606D';
       const skyline = [
         [210, 42, 34, 32],
         [250, 30, 28, 44],
@@ -1414,11 +1457,11 @@
       }
 
       // Main sandy/concrete construction yard ground
-      ctx.fillStyle = isNight ? '#5C6670' : '#D9C5A0';
+      ctx.fillStyle = isNight ? '#5C6670' : isStorm ? '#7F8C96' : '#D9C5A0';
       ctx.fillRect(0, 74, this.width, this.height - 74);
 
       // Subtle grid / gravel pad texture
-      ctx.fillStyle = isNight ? 'rgba(20, 28, 38, 0.25)' : 'rgba(130, 108, 74, 0.14)';
+      ctx.fillStyle = isNight || isStorm ? 'rgba(20, 28, 38, 0.22)' : 'rgba(130, 108, 74, 0.14)';
       for (let gx = 40; gx < this.width; gx += 65) {
         for (let gy = 98; gy < this.height; gy += 55) {
           ctx.fillRect(gx + ((gy % 110) * 0.15), gy, 6, 3);
@@ -1426,11 +1469,27 @@
       }
 
       // Concrete work pad under main build area
-      ctx.fillStyle = isNight ? '#7B8794' : '#B8C2CC';
+      ctx.fillStyle = isNight ? '#7B8794' : isStorm ? '#95A2AD' : '#B8C2CC';
       ctx.fillRect(365, 96, 655, 495);
-      ctx.strokeStyle = isNight ? '#3E4C59' : '#7B8794';
+      ctx.strokeStyle = isNight || isStorm ? '#3E4C59' : '#7B8794';
       ctx.lineWidth = 2;
       ctx.strokeRect(365, 96, 655, 495);
+
+      if (isStorm) {
+        // Rain puddles on yard
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
+        const puddles = [
+          [420, 240, 28, 11],
+          [715, 225, 34, 12],
+          [605, 455, 30, 10],
+          [890, 345, 24, 9],
+        ];
+        for (const [px, py, rx, ry] of puddles) {
+          ctx.beginPath();
+          ctx.ellipse(px, py, rx, ry, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
 
       if (isNight) {
         // Warm floodlight glow pools over work zones
