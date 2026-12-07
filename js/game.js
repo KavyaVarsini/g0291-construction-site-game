@@ -1052,33 +1052,60 @@
     }
 
     _drawEnvironment(ctx) {
+      const isNight = this.levelConfig && this.levelConfig.theme === 'night';
+
       // Sky header strip
       const skyGrad = ctx.createLinearGradient(0, 0, 0, 74);
-      skyGrad.addColorStop(0, '#4FA3D1');
-      skyGrad.addColorStop(1, '#98D4F5');
+      if (isNight) {
+        skyGrad.addColorStop(0, '#0B1320');
+        skyGrad.addColorStop(1, '#1E2D42');
+      } else {
+        skyGrad.addColorStop(0, '#4FA3D1');
+        skyGrad.addColorStop(1, '#98D4F5');
+      }
       ctx.fillStyle = skyGrad;
       ctx.fillRect(0, 0, this.width, 74);
 
-      // Sun & clouds
-      ctx.fillStyle = '#FFE066';
-      ctx.beginPath();
-      ctx.arc(980, 34, 20, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = 'rgba(255,255,255,0.82)';
-      const drawCloud = (cx, cy, s) => {
+      if (isNight) {
+        // Stars & glowing moon
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+        const stars = [
+          [75, 16], [140, 28], [310, 14], [420, 32], [515, 18],
+          [690, 22], [785, 15], [895, 26], [1025, 18],
+        ];
+        for (const [sx, sy] of stars) {
+          ctx.fillRect(sx, sy, 2, 2);
+        }
+        ctx.fillStyle = '#FDE68A';
         ctx.beginPath();
-        ctx.arc(cx, cy, 13 * s, 0, Math.PI * 2);
-        ctx.arc(cx + 14 * s, cy - 4 * s, 16 * s, 0, Math.PI * 2);
-        ctx.arc(cx + 30 * s, cy, 12 * s, 0, Math.PI * 2);
+        ctx.arc(980, 32, 16, 0, Math.PI * 2);
         ctx.fill();
-      };
-      drawCloud(130, 34, 1.0);
-      drawCloud(460, 26, 0.85);
-      drawCloud(740, 38, 1.1);
+        ctx.fillStyle = '#142032';
+        ctx.beginPath();
+        ctx.arc(987, 28, 13, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Sun & clouds
+        ctx.fillStyle = '#FFE066';
+        ctx.beginPath();
+        ctx.arc(980, 34, 20, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(255,255,255,0.82)';
+        const drawCloud = (cx, cy, s) => {
+          ctx.beginPath();
+          ctx.arc(cx, cy, 13 * s, 0, Math.PI * 2);
+          ctx.arc(cx + 14 * s, cy - 4 * s, 16 * s, 0, Math.PI * 2);
+          ctx.arc(cx + 30 * s, cy, 12 * s, 0, Math.PI * 2);
+          ctx.fill();
+        };
+        drawCloud(130, 34, 1.0);
+        drawCloud(460, 26, 0.85);
+        drawCloud(740, 38, 1.1);
+      }
 
       // Distant city silhouette
-      ctx.fillStyle = '#52606D';
+      ctx.fillStyle = isNight ? '#16202C' : '#52606D';
       const skyline = [
         [210, 42, 34, 32],
         [250, 30, 28, 44],
@@ -1088,14 +1115,23 @@
       ];
       for (const [sx, sy, sw, sh] of skyline) {
         ctx.fillRect(sx, sy, sw, sh);
+        if (isNight) {
+          ctx.fillStyle = '#F5B700';
+          for (let wy = sy + 6; wy < sy + sh - 6; wy += 9) {
+            for (let wx = sx + 6; wx < sx + sw - 6; wx += 10) {
+              if ((wx + wy) % 3 !== 0) ctx.fillRect(wx, wy, 4, 4);
+            }
+          }
+          ctx.fillStyle = '#16202C';
+        }
       }
 
       // Main sandy/concrete construction yard ground
-      ctx.fillStyle = '#D9C5A0';
+      ctx.fillStyle = isNight ? '#5C6670' : '#D9C5A0';
       ctx.fillRect(0, 74, this.width, this.height - 74);
 
       // Subtle grid / gravel pad texture
-      ctx.fillStyle = 'rgba(130, 108, 74, 0.14)';
+      ctx.fillStyle = isNight ? 'rgba(20, 28, 38, 0.25)' : 'rgba(130, 108, 74, 0.14)';
       for (let gx = 40; gx < this.width; gx += 65) {
         for (let gy = 98; gy < this.height; gy += 55) {
           ctx.fillRect(gx + ((gy % 110) * 0.15), gy, 6, 3);
@@ -1103,11 +1139,27 @@
       }
 
       // Concrete work pad under main build area
-      ctx.fillStyle = '#B8C2CC';
+      ctx.fillStyle = isNight ? '#7B8794' : '#B8C2CC';
       ctx.fillRect(365, 96, 655, 495);
-      ctx.strokeStyle = '#7B8794';
+      ctx.strokeStyle = isNight ? '#3E4C59' : '#7B8794';
       ctx.lineWidth = 2;
       ctx.strokeRect(365, 96, 655, 495);
+
+      if (isNight) {
+        // Warm floodlight glow pools over work zones
+        const lights = [
+          [472, 200],
+          [822, 200],
+          [660, 495],
+        ];
+        for (const [lx, ly] of lights) {
+          const glow = ctx.createRadialGradient(lx, ly, 16, lx, ly, 170);
+          glow.addColorStop(0, 'rgba(255, 232, 153, 0.24)');
+          glow.addColorStop(1, 'rgba(255, 232, 153, 0)');
+          ctx.fillStyle = glow;
+          ctx.fillRect(lx - 170, ly - 170, 340, 340);
+        }
+      }
 
       // Site Safety Perimeter Fence along top
       ctx.fillStyle = '#F5B700';
@@ -1118,7 +1170,7 @@
       }
 
       // Worker Staging Area on left
-      ctx.fillStyle = '#CBD2D9';
+      ctx.fillStyle = isNight ? '#9AA5B1' : '#CBD2D9';
       ctx.strokeStyle = '#3E4C59';
       ctx.lineWidth = 2;
       ctx.fillRect(36, 98, 140, 295);

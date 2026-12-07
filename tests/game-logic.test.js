@@ -408,8 +408,10 @@ test('Level 1 hands-on practice tutorial advances step-by-step with actual canva
   assert.equal(tut.tag, 'PRACTICE ✓');
 });
 
-test('All four levels (1, 2, 3, and 4) are fully playable and winnable within deadlines', () => {
-  for (const levelId of [1, 2, 3, 4]) {
+test('All campaign levels (1 through 5) are fully playable and winnable within deadlines', () => {
+  const levelIds = Levels.LEVELS.map((l) => l.id);
+  assert.ok(levelIds.includes(5), 'Expected Level 5 to be registered in Levels.LEVELS');
+  for (const levelId of levelIds) {
     const game = createBotPlaythrough(levelId);
     assert.equal(
       game.status,
