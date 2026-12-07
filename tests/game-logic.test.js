@@ -240,13 +240,19 @@ test('Restart resets complete level state and ProgressStore unlocks levels seque
   assert.equal(store.isUnlocked(1), true);
   assert.equal(store.isUnlocked(2), false);
 
-  store.recordCompletion({ levelId: 1, finalScore: 1650, rating: 'A', timeTaken: 25 });
+  store.recordCompletion({ levelId: 1, finalScore: 1650, rating: 'A', timeTaken: 25, efficiency: 92 });
   assert.equal(store.isUnlocked(2), true);
   assert.equal(store.isUnlocked(3), false);
+
+  // Replay with faster time and higher efficiency but lower score keeps best of each
+  store.recordCompletion({ levelId: 1, finalScore: 1400, rating: 'B', timeTaken: 21, efficiency: 98 });
 
   const reloaded = new ProgressStore(mockStorage);
   assert.equal(reloaded.isUnlocked(2), true);
   assert.equal(reloaded.data.completed['1'].bestScore, 1650);
+  assert.equal(reloaded.data.completed['1'].rating, 'A');
+  assert.equal(reloaded.data.completed['1'].bestTime, 21);
+  assert.equal(reloaded.data.completed['1'].bestEfficiency, 98);
 });
 
 test('ProgressStore tracks pre-game tutorial auto-show state across saves and resets', () => {

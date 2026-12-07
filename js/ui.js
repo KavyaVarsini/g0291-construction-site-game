@@ -68,6 +68,13 @@
       const prev = this.data.completed[id];
       const nextBestScore = prev ? Math.max(prev.bestScore, stats.finalScore) : stats.finalScore;
       const nextBestTime = prev ? Math.min(prev.bestTime, stats.timeTaken) : stats.timeTaken;
+      const hasEff = typeof stats.efficiency === 'number' && Number.isFinite(stats.efficiency);
+      const prevEff = prev && typeof prev.bestEfficiency === 'number' ? prev.bestEfficiency : null;
+      const nextBestEff = hasEff
+        ? prevEff !== null
+          ? Math.max(prevEff, stats.efficiency)
+          : stats.efficiency
+        : prevEff;
       const ratingOrder = { S: 4, A: 3, B: 2, C: 1 };
       const bestRating =
         prev && (ratingOrder[prev.rating] || 0) > (ratingOrder[stats.rating] || 0)
@@ -78,6 +85,7 @@
         bestScore: nextBestScore,
         rating: bestRating,
         bestTime: nextBestTime,
+        bestEfficiency: nextBestEff,
       };
 
       const maxLevels = Levels ? Levels.LEVELS.length : 4;
@@ -220,6 +228,7 @@
 
       this.el = {
         levelsGrid: document.getElementById('levels-grid'),
+        levelsSummary: document.getElementById('levels-summary'),
         hudLevel: document.getElementById('hud-level'),
         hudProgress: document.getElementById('hud-progress'),
         hudWorkers: document.getElementById('hud-workers'),
@@ -504,22 +513,63 @@
       if (!this.el.levelsGrid) return;
       this.el.levelsGrid.innerHTML = '';
 
+      const totalLevels = Levels.LEVELS.length;
+      let completedCount = 0;
+      const gradeCounts = { S: 0, A: 0, B: 0, C: 0 };
+
+      for (const lvl of Levels.LEVELS) {
+        const rec = this.store.data.completed[String(lvl.id)];
+        if (rec) {
+          completedCount += 1;
+          if (rec.rating in gradeCounts) gradeCounts[rec.rating] += 1;
+        }
+      }
+
+      if (this.el.levelsSummary) {
+        this.el.levelsSummary.innerHTML = `
+          <span class="summary-chip">🏗 Completed: <strong>${completedCount}/${totalLevels}</strong></span>
+          <span class="summary-chip summary-chip--s">🥇 S: <strong>${gradeCounts.S}</strong></span>
+          <span class="summary-chip summary-chip--a">🥈 A: <strong>${gradeCounts.A}</strong></span>
+          <span class="summary-chip summary-chip--b">🥉 B: <strong>${gradeCounts.B}</strong></span>
+          <span class="summary-chip summary-chip--c">🎖 C: <strong>${gradeCounts.C}</strong></span>
+        `;
+      }
+
       for (const lvl of Levels.LEVELS) {
         const unlocked = this.store.isUnlocked(lvl.id);
         const record = this.store.data.completed[String(lvl.id)];
         const card = document.createElement('article');
-        card.className = `level-card ${unlocked ? 'level-card--unlocked' : 'level-card--locked'}`;
+        card.className = `level-card ${unlocked ? 'level-card--unlocked' : 'level-card--locked'} ${
+          record ? 'level-card--completed' : ''
+        }`;
 
-        const bestText = record
-          ? `Best: ${record.bestScore} pts (${record.rating})`
-          : unlocked
-          ? 'Not yet completed'
-          : 'Locked — complete previous level';
+        const medalHtml = record
+          ? `<span class="medal-badge medal-badge--${record.rating.toLowerCase()}" title="Best Grade: ${record.rating}">${record.rating}</span>`
+          : '';
+
+        const statsHtml = record
+          ? `
+            <div class="level-stats-row">
+              <div class="level-stat"><span>BEST SCORE</span><strong>${record.bestScore}</strong></div>
+              <div class="level-stat"><span>BEST TIME</span><strong>${record.bestTime}s</strong></div>
+              <div class="level-stat"><span>EFFICIENCY</span><strong>${
+                typeof record.bestEfficiency === 'number' ? `${record.bestEfficiency}%` : '—'
+              }</strong></div>
+            </div>
+          `
+          : `
+            <div class="level-meta">
+              <span>${unlocked ? 'Not yet completed' : '🔒 Complete previous level to unlock'}</span>
+            </div>
+          `;
 
         card.innerHTML = `
           <div class="level-card__top">
-            <span class="eyebrow">LEVEL ${lvl.id}</span>
-            <span class="level-diff level-diff--${lvl.diffClass}">${lvl.difficulty}</span>
+            <span class="eyebrow">LEVEL ${lvl.id}${lvl.theme === 'night' ? ' • 🌙 NIGHT' : ''}</span>
+            <div class="level-card__badges">
+              ${medalHtml}
+              <span class="level-diff level-diff--${lvl.diffClass}">${lvl.difficulty}</span>
+            </div>
           </div>
           <h3>${lvl.title}</h3>
           <p>${lvl.description}</p>
@@ -527,9 +577,7 @@
             <span>👷 ${lvl.workers.length} Workers • 📋 ${lvl.tasks.length} Tasks</span>
             <span>${lvl.timeLimit ? `⏱ ${lvl.timeLimit}s` : '♾ No Timer'}</span>
           </div>
-          <div class="level-meta">
-            <span>${bestText}</span>
-          </div>
+          ${statsHtml}
         `;
 
         const btn = document.createElement('button');

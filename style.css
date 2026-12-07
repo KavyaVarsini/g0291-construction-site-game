@@ -416,6 +416,99 @@ html, body {
   padding-top: 8px;
 }
 
+.levels-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.summary-chip {
+  background: var(--slate-800);
+  border: 1px solid var(--slate-600);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 0.8rem;
+  color: var(--slate-200);
+}
+
+.summary-chip strong {
+  color: var(--white);
+}
+
+.summary-chip--s { border-color: rgba(245, 183, 0, 0.55); }
+.summary-chip--a { border-color: rgba(34, 160, 107, 0.55); }
+.summary-chip--b { border-color: rgba(46, 139, 192, 0.55); }
+.summary-chip--c { border-color: rgba(123, 135, 148, 0.55); }
+
+.level-card__badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.medal-badge {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  font-size: 0.82rem;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.medal-badge--s {
+  background: linear-gradient(135deg, #FFE066, #F5B700);
+  color: #161E27;
+}
+
+.medal-badge--a {
+  background: linear-gradient(135deg, #57D9A3, #22A06B);
+  color: #0E2319;
+}
+
+.medal-badge--b {
+  background: linear-gradient(135deg, #8CD3FF, #1D6FA5);
+  color: #0E202E;
+}
+
+.medal-badge--c {
+  background: linear-gradient(135deg, #CBD2D9, #7B8794);
+  color: #161E27;
+}
+
+.level-stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  border-top: 1px solid var(--slate-700);
+  padding-top: 9px;
+}
+
+.level-stat {
+  background: var(--slate-900);
+  border: 1px solid var(--slate-700);
+  border-radius: 8px;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.level-stat span {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--slate-400);
+}
+
+.level-stat strong {
+  font-size: 0.86rem;
+  color: var(--yellow);
+}
+
 /* Guide & Settings */
 .guide-grid {
   display: grid;
