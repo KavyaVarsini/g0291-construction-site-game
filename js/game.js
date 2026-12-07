@@ -72,6 +72,7 @@
       this.tutorialIndex = 0;
       this._timerWarningEmitted = false;
       this.speedMultiplier = 1;
+      this.showMinimap = true;
     }
 
     loadLevel(levelId) {
@@ -330,6 +331,14 @@
 
       if (!this.headless) {
         this.tapRipples.push({ x, y, life: 0.35, maxLife: 0.35 });
+      }
+
+      // 0. Check sky minimap toggle area
+      if (x >= 300 && x <= 420 && y >= 4 && y <= 66) {
+        this.showMinimap = !this.showMinimap;
+        if (this.audio) this.audio.playClick();
+        this._emitStateChange();
+        return;
       }
 
       const pad = isTouch ? 12 : 4;
@@ -786,6 +795,59 @@
       }
     }
 
+    getRoutePreviewData() {
+      const workerRoutes = [];
+      if (this.workerManager) {
+        for (const w of this.workerManager.workers) {
+          if (w.assignedTaskId || w.state === 'moving' || w.state === 'blocked') {
+            if (Math.hypot(w.targetX - w.x, w.targetY - w.y) > 20) {
+              workerRoutes.push({
+                id: w.id,
+                fromX: w.x,
+                fromY: w.y,
+                toX: w.targetX,
+                toY: w.targetY,
+                blocked: w.state === 'blocked',
+                selected: w.id === this.selectedWorkerId,
+              });
+            }
+          }
+        }
+      }
+
+      const deliveryRoutes = [];
+      if (this.resourceManager) {
+        for (const del of this.resourceManager.deliveries) {
+          if (del.status === 'arriving') {
+            deliveryRoutes.push({
+              id: del.id,
+              label: del.label,
+              status: del.status,
+              fromX: Math.max(8, del.x),
+              toX: del.targetX,
+              y: del.y,
+              eta: 0,
+            });
+          } else if (del.status === 'scheduled') {
+            const rem = del.triggerTime - this.elapsedTime;
+            if (rem >= 0 && rem <= 12) {
+              deliveryRoutes.push({
+                id: del.id,
+                label: del.label,
+                status: del.status,
+                fromX: 8,
+                toX: del.targetX,
+                y: del.y,
+                eta: Math.ceil(Math.max(0, Number(rem.toFixed(2)))),
+              });
+            }
+          }
+        }
+      }
+
+      return { workerRoutes, deliveryRoutes };
+    }
+
     getHandsOnTutorialState() {
       if (!this.levelConfig || this.levelId !== 1) return null;
 
@@ -972,13 +1034,216 @@
       this._drawStaticObstacles(ctx);
       this._drawEquipment(ctx);
       this._drawTasks(ctx);
+      this._drawRoutesPreview(ctx);
       this._drawDeliveries(ctx);
       this._drawMovingBlockers(ctx);
       this._drawWorkers(ctx);
       this._drawCranes(ctx);
+      this._drawMinimap(ctx);
       this._drawTutorialBeacon(ctx);
       this._drawParticlesAndText(ctx);
       this._drawCursor(ctx);
+    }
+
+    _drawRoutesPreview(ctx) {
+      const { workerRoutes, deliveryRoutes } = this.getRoutePreviewData();
+      const now = Date.now();
+      const dashOffset = -((now * 0.045) % 14);
+
+      // Delivery convoy approach routes
+      for (const route of deliveryRoutes) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.55)';
+        ctx.lineWidth = 5;
+        ctx.setLineDash([10, 6]);
+        ctx.lineDashOffset = dashOffset;
+        ctx.beginPath();
+        ctx.moveTo(route.fromX, route.y);
+        ctx.lineTo(route.toX, route.y);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#38BDF8';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.moveTo(route.fromX, route.y);
+        ctx.lineTo(route.toX, route.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Depot stop marker
+        ctx.strokeStyle = '#38BDF8';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(route.toX - 38, route.y - 18, 86, 36);
+
+        // Directional chevron at target
+        ctx.fillStyle = '#38BDF8';
+        ctx.beginPath();
+        ctx.moveTo(route.toX - 4, route.y);
+        ctx.lineTo(route.toX - 13, route.y - 6);
+        ctx.lineTo(route.toX - 13, route.y + 6);
+        ctx.closePath();
+        ctx.fill();
+
+        if (route.status === 'scheduled') {
+          const text = `🚚 ${route.label} (${route.eta}s)`;
+          ctx.font = 'bold 10px Segoe UI, sans-serif';
+          const tw = ctx.measureText(text).width + 14;
+          ctx.fillStyle = 'rgba(15, 39, 74, 0.92)';
+          ctx.strokeStyle = '#38BDF8';
+          ctx.lineWidth = 1.5;
+          ctx.fillRect(10, route.y - 28, tw, 18);
+          ctx.strokeRect(10, route.y - 28, tw, 18);
+          ctx.fillStyle = '#E0F2FE';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(text, 17, route.y - 19);
+        }
+        ctx.restore();
+      }
+
+      // Worker transit routes
+      for (const route of workerRoutes) {
+        ctx.save();
+        const color = route.blocked
+          ? '#FF6B6B'
+          : route.selected
+          ? '#FFE066'
+          : 'rgba(245, 183, 0, 0.85)';
+
+        ctx.strokeStyle = 'rgba(22, 30, 39, 0.45)';
+        ctx.lineWidth = 4;
+        ctx.setLineDash([7, 6]);
+        ctx.lineDashOffset = dashOffset;
+        ctx.beginPath();
+        ctx.moveTo(route.fromX, route.fromY);
+        ctx.lineTo(route.toX, route.toY);
+        ctx.stroke();
+
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(route.fromX, route.fromY);
+        ctx.lineTo(route.toX, route.toY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Pulsing destination target ring + arrowhead
+        const pulseR = 6 + 2 * Math.sin(now * 0.008);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(route.toX, route.toY, pulseR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        const ang = Math.atan2(route.toY - route.fromY, route.toX - route.fromX);
+        const ax = route.toX - Math.cos(ang) * 9;
+        const ay = route.toY - Math.sin(ang) * 9;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(route.toX, route.toY);
+        ctx.lineTo(ax - Math.cos(ang - 0.55) * 7, ay - Math.sin(ang - 0.55) * 7);
+        ctx.lineTo(ax - Math.cos(ang + 0.55) * 7, ay - Math.sin(ang + 0.55) * 7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    _drawMinimap(ctx) {
+      const box = { x: 300, y: 5, w: 120, h: 60 };
+      ctx.save();
+
+      if (!this.showMinimap) {
+        ctx.fillStyle = 'rgba(22, 30, 39, 0.82)';
+        ctx.strokeStyle = '#64748B';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(box.x + 18, box.y + 18, 84, 22);
+        ctx.strokeRect(box.x + 18, box.y + 18, 84, 22);
+        ctx.fillStyle = '#CBD2D9';
+        ctx.font = 'bold 9px Segoe UI, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('RADAR [M]', box.x + 60, box.y + 29);
+        ctx.restore();
+        return;
+      }
+
+      const yardTop = 74;
+      const sx = box.w / this.width;
+      const sy = box.h / (this.height - yardTop);
+      const mapX = (wx) => box.x + wx * sx;
+      const mapY = (wy) => box.y + Math.max(0, wy - yardTop) * sy;
+
+      ctx.fillStyle = 'rgba(15, 23, 34, 0.86)';
+      ctx.strokeStyle = this.levelConfig.theme === 'night' ? '#38BDF8' : '#F5B700';
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(box.x, box.y, box.w, box.h);
+      ctx.strokeRect(box.x, box.y, box.w, box.h);
+
+      // Roads
+      ctx.fillStyle = '#475569';
+      for (const road of this.levelConfig.roads || []) {
+        ctx.fillRect(mapX(road.x), mapY(road.y), Math.max(2, road.width * sx), Math.max(2, road.height * sy));
+      }
+
+      // Depots
+      ctx.fillStyle = '#64748B';
+      for (const dep of this.levelConfig.depots || []) {
+        ctx.fillRect(mapX(dep.x), mapY(dep.y), Math.max(3, dep.width * sx), Math.max(3, dep.height * sy));
+      }
+
+      // Tasks
+      for (const t of this.taskManager.tasks) {
+        const r = t.getRect();
+        ctx.fillStyle =
+          t.status === 'completed'
+            ? '#22A06B'
+            : t.status === 'in_progress'
+            ? '#F26419'
+            : t.status === 'failed'
+            ? '#D9383A'
+            : t.status === 'locked'
+            ? '#475569'
+            : '#E4E7EB';
+        ctx.fillRect(mapX(r.x), mapY(r.y), Math.max(4, r.width * sx), Math.max(4, r.height * sy));
+      }
+
+      // Moving blockers
+      for (const b of this.movingBlockers) {
+        if (!b.active) continue;
+        ctx.fillStyle = '#FF6B6B';
+        ctx.fillRect(mapX(b.x) - 2, mapY(b.y) - 2, 4, 4);
+      }
+
+      // Arriving deliveries
+      for (const del of this.resourceManager.deliveries) {
+        if (del.status === 'arriving' || del.status === 'at_depot') {
+          ctx.fillStyle = '#38BDF8';
+          ctx.fillRect(mapX(Math.max(0, del.x)) - 2.5, mapY(del.y) - 2, 5, 4);
+        }
+      }
+
+      // Workers & short route line
+      for (const w of this.workerManager.workers) {
+        if (w.assignedTaskId) {
+          ctx.strokeStyle = 'rgba(255, 224, 102, 0.55)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(mapX(w.x), mapY(w.y));
+          ctx.lineTo(mapX(w.targetX), mapY(w.targetY));
+          ctx.stroke();
+        }
+        ctx.fillStyle = w.state === 'blocked' ? '#FF6B6B' : '#FFE066';
+        ctx.beginPath();
+        ctx.arc(mapX(w.x), mapY(w.y), 2.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+      ctx.font = 'bold 7px Segoe UI, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('RADAR [M]', box.x + 4, box.y + 9);
+      ctx.restore();
     }
 
     _drawTutorialBeacon(ctx) {

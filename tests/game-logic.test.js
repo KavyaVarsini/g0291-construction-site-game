@@ -474,6 +474,31 @@ test('Task urgency helper highlights tasks under 20s (warning) and 10s (critical
   assert.equal(getUrgency(timed, 45), '');
 });
 
+test('Route preview data tracks moving workers and inbound delivery convoys', () => {
+  const game = new ConstructionGame({ headless: true });
+  game.loadLevel(3);
+
+  // Assign worker w1 to West Foundation -> creates active worker route
+  game.assignWorkerToTask('w1', 't3-west-found');
+  let preview = game.getRoutePreviewData();
+  assert.equal(preview.workerRoutes.length, 1);
+  assert.equal(preview.workerRoutes[0].id, 'w1');
+  assert.equal(preview.deliveryRoutes.length, 0); // Convoy Alpha triggers at 16s
+
+  // Advance to t=6s -> Convoy Alpha is 10s away (within 12s preview window)
+  for (let i = 0; i < 60; i++) game.step(0.1);
+  preview = game.getRoutePreviewData();
+  assert.equal(preview.deliveryRoutes.length, 1);
+  assert.equal(preview.deliveryRoutes[0].id, 'del-3a');
+  assert.equal(preview.deliveryRoutes[0].status, 'scheduled');
+  assert.equal(preview.deliveryRoutes[0].eta, 10);
+
+  // Clicking sky radar region toggles showMinimap
+  assert.equal(game.showMinimap, true);
+  game.handleCanvasClick(350, 30);
+  assert.equal(game.showMinimap, false);
+});
+
 test('All campaign levels (1 through 5) are fully playable and winnable within deadlines', () => {
   const levelIds = Levels.LEVELS.map((l) => l.id);
   assert.ok(levelIds.includes(5), 'Expected Level 5 to be registered in Levels.LEVELS');

@@ -381,6 +381,10 @@
       const mult = game.toggleSpeed();
       ui.updateHUD(false);
       ui.showToast(mult === 2 ? 'Fast-forward enabled (2×)' : 'Normal speed (1×)', 'info');
+    } else if (e.code === 'KeyM') {
+      audio.playClick();
+      game.showMinimap = !game.showMinimap;
+      ui.showToast(game.showMinimap ? 'Site Radar shown' : 'Site Radar hidden', 'info');
     } else if (['Digit1', 'Digit2', 'Digit3', 'Digit4'].includes(e.code)) {
       const idx = Number(e.code.replace('Digit', '')) - 1;
       if (MATERIAL_TYPES[idx]) {
