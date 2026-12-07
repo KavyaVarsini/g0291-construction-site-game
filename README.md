@@ -18,20 +18,23 @@ Manage a busy construction site by assigning workers, distributing materials (`B
 
 ```text
 g0291-construction-site/
-├── index.html               # Game layout, menus, HUD, command sidebar, and modals
+├── index.html               # Game layout, menus, HUD, briefing tutorial & modals
 ├── style.css                # Construction-themed styling, animations, and responsive layout
+├── manifest.json            # PWA Web App Manifest for mobile/desktop installation
+├── sw.js                    # Service Worker for offline caching & playback
+├── icons/                   # App icons (SVG, PNG 192/512, maskable & Apple touch icon)
 ├── package.json             # Node.js test runner script
 ├── README.md                # Project documentation
 ├── js/
-│   ├── audio.js             # Web Audio API synthesized sound effects engine
+│   ├── audio.js             # Web Audio API synthesized SFX & ambient site sound engine
 │   ├── collision.js         # AABB / circle-rect collision detection & moving blockers
 │   ├── resources.js         # Material inventory, allocations, wastage, deliveries & shortages
 │   ├── workers.js           # Worker sprites, obstacle steering, single-task enforcement & reassignment
 │   ├── tasks.js             # Construction activities, dependencies, deadlines & progress
-│   ├── levels.js            # 4 playable level definitions & coordinates
-│   ├── game.js              # Core simulation loop & 2D Canvas renderer
-│   ├── ui.js                # HUD, side command panel, overlays & localStorage progression
-│   └── main.js              # App bootstrap, input handling & requestAnimationFrame loop
+│   ├── levels.js            # 5 playable level definitions & coordinates
+│   ├── game.js              # Core simulation loop, hands-on tutorial beacons & 2D Canvas renderer
+│   ├── ui.js                # HUD, side command panel, pre-game briefing & localStorage progression
+│   └── main.js              # App bootstrap, input handling, PWA install/SW & animation loop
 └── tests/
     └── game-logic.test.js   # Automated Node.js unit & full-level solvability tests
 ```
@@ -51,7 +54,7 @@ python -m http.server 8080
 npx serve . -l 8080
 ```
 
-Then open **http://localhost:8080** in a modern desktop browser (Chrome, Edge, Firefox).
+Then open **http://localhost:8080** in a modern desktop or mobile browser (Chrome, Edge, Firefox). When served over HTTP/HTTPS, the Service Worker (`sw.js`) caches the game for **offline play** and allows installing as a **PWA** via the **Install App** menu button.
 
 ### Option 2: Direct File Open
 Because all scripts use classic browser namespaces without requiring a bundler, you can also open `index.html` directly in your browser.
@@ -80,10 +83,10 @@ Because all scripts use classic browser namespaces without requiring a bundler, 
 
 ---
 
-## Four-Level Campaign
+## Five-Level Campaign
 
 1. **Level 1 – Construction Basics (Easy)**
-   - *Mechanics:* Guided tutorial, 2 workers, generous materials, no countdown timer.
+   - *Mechanics:* Pre-game Site Briefing + 5-step Hands-On Practice tutorial with live canvas beacons, 2 workers, generous materials, no countdown timer.
    - *Tasks:* Foundation Preparation → Brick Laying.
 2. **Level 2 – Busy Construction Zone (Medium)**
    - *Mechanics:* Active 135s countdown timer, moving dump truck & forklift obstacles, interactive Haul Gate, tighter resources.
@@ -94,6 +97,9 @@ Because all scripts use classic browser namespaces without requiring a bundler, 
 4. **Level 4 – Mega Construction Project (Hard)**
    - *Mechanics:* 5 workers, 6 interdependent tasks across Main Tower & East Annex, multiple moving vehicles, temporary dynamic trench hazard, 3 supply convoys, unexpected steel inspection shortage alert, strict deadlines, and efficiency scoring.
    - *Tasks:* Main Foundation, Annex Foundation, Concrete Core Pour, Steel Framework, Exterior Walls, Roof Installation.
+5. **Level 5 – Night Shift Skyscraper (Expert)**
+   - *Mechanics:* Night-shift floodlit theme, 6 workers (including Crane Tech Elena), 230s countdown timer, dual boost stations (`Night Concrete Plant` & `Skyline Crane Boost`), 2 haul gates, temporary `Crane Rigging Zone` hazard, 3 night supply convoys, and a moisture-damaged cement shortage alert.
+   - *Tasks:* Deep Footings, Utility Conduits, Tower Concrete Core, High-Rise Steel Truss, Glass & Brick Facade, Skyline Roof & Helipad.
 
 ---
 
@@ -112,4 +118,6 @@ The test suite verifies:
 - Static and moving-vehicle collision resolution
 - Scheduled material deliveries and shortage events
 - Level state reset on restart and `localStorage` campaign progression
-- Complete simulated playthroughs proving all 4 levels are solvable within deadlines
+- Pre-game tutorial auto-show state, Level 1 hands-on practice progression, and independent ambient audio settings
+- PWA `manifest.json` and Service Worker (`sw.js`) precache asset integrity
+- Complete simulated playthroughs proving all 5 levels are solvable within deadlines
