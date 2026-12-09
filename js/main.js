@@ -44,8 +44,9 @@
   // ==================== NAVIGATION & MENU BUTTONS ====================
   document.getElementById('btn-play').addEventListener('click', () => {
     audio.playClick();
-    const maxLvl = ns.Levels && ns.Levels.LEVELS ? ns.Levels.LEVELS.length : 5;
-    const startLvl = Math.min(store.data.unlockedLevel, maxLvl);
+    const maxLvl = ns.Levels && ns.Levels.LEVELS ? ns.Levels.LEVELS.length : 6;
+    const unlocked = Math.max(1, Number(store.data.unlockedLevel) || 1);
+    const startLvl = Math.min(unlocked, maxLvl);
     ui.startLevel(startLvl);
   });
 

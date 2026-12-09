@@ -475,8 +475,14 @@
     syncAudioUI() {
       const { muted, volume, ambientEnabled, ambientVolume, theme, showTips } = this.store.data.settings;
       const activeTheme = theme === 'dark' ? 'dark' : 'blueprint';
-      if (typeof document !== 'undefined' && document.body) {
-        document.body.dataset.theme = activeTheme;
+      if (typeof document !== 'undefined') {
+        if (document.body) {
+          document.body.dataset.theme = activeTheme;
+        }
+        const metaTheme = document.querySelector('meta[name="theme-color"]');
+        if (metaTheme) {
+          metaTheme.setAttribute('content', activeTheme === 'blueprint' ? '#38BDF8' : '#F5B700');
+        }
       }
 
       this.audio.setMuted(muted);
@@ -490,6 +496,7 @@
 
       if (this.el.btnMenuSound) {
         this.el.btnMenuSound.textContent = muted ? '🔇 Sound: OFF' : '🔊 Sound: ON';
+        this.el.btnMenuSound.setAttribute('aria-pressed', String(muted));
       }
       if (this.el.btnHudSound) {
         this.el.btnHudSound.textContent = muted ? '🔇' : '🔊';
@@ -524,6 +531,7 @@
       if (this.el.btnMenuTheme) {
         this.el.btnMenuTheme.textContent =
           activeTheme === 'blueprint' ? '📐 Theme: Blueprint' : '🎨 Theme: Dark';
+        this.el.btnMenuTheme.setAttribute('aria-pressed', String(activeTheme === 'blueprint'));
       }
       if (this.el.btnSettingTips) {
         this.el.btnSettingTips.textContent = showTips ? 'ON' : 'OFF';
@@ -531,7 +539,7 @@
     }
 
     getCampaignStats() {
-      const totalLevels = Levels ? Levels.LEVELS.length : 5;
+      const totalLevels = Levels ? Levels.LEVELS.length : 6;
       let completedCount = 0;
       const gradeCounts = { S: 0, A: 0, B: 0, C: 0 };
 

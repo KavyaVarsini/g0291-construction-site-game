@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "G0291: Construction Site - 2D HTML5 Canvas Construction Management Simulation Game",
   "scripts": {
-    "test": "node --test tests/game-logic.test.js"
+    "test": "node --test tests/*.test.js"
   },
   "keywords": [
     "html5-canvas",
