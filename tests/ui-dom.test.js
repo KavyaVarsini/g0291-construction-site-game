@@ -136,3 +136,71 @@ test('COMMIT 2: Pre-game tutorial auto-show, step navigation, spotlights, replay
   assert.equal(app.ui.isTutorialOpen(), false);
   assert.equal(app.game.status, 'playing');
 });
+
+test('COMMIT 3: Main menu transitions, Settings controls, Escape back navigation, and global toast', () => {
+  const { app, el, document, dispatchWindowKey } = createBootedApp({
+    unlockedLevel: 3,
+    tutorialCompleted: true,
+    completed: {
+      '1': { bestScore: 1500, rating: 'A', bestTime: 25, bestEfficiency: 96 },
+      '2': { bestScore: 1850, rating: 'S', bestTime: 78, bestEfficiency: 98 },
+    },
+  });
+
+  // Main Menu displays campaign progress bar & medals accurately
+  assert.equal(el('menu-progress-text').textContent.includes('2/6 Levels'), true);
+  assert.equal(el('menu-progress-fill').style.width, '33%');
+
+  // Open Settings from Main Menu, test all Settings controls
+  el('btn-settings').click();
+  assert.equal(el('screen-settings').classList.contains('screen--active'), true);
+
+  el('btn-setting-mute').click();
+  assert.equal(app.store.data.settings.muted, true);
+  assert.equal(el('input-volume').disabled, true);
+  assert.equal(el('input-ambient-volume').disabled, true);
+  el('btn-setting-mute').click();
+  assert.equal(app.store.data.settings.muted, false);
+
+  el('input-volume').value = '80';
+  el('input-volume').dispatchEvent({ type: 'input', target: el('input-volume') });
+  assert.equal(app.store.data.settings.volume, 0.8);
+  assert.equal(el('label-volume').textContent, '80%');
+
+  el('btn-setting-ambient').click();
+  assert.equal(app.store.data.settings.ambientEnabled, false);
+  assert.equal(el('input-ambient-volume').disabled, true);
+  el('btn-setting-ambient').click();
+  assert.equal(app.store.data.settings.ambientEnabled, true);
+
+  el('input-ambient-volume').value = '55';
+  el('input-ambient-volume').dispatchEvent({ type: 'input', target: el('input-ambient-volume') });
+  assert.equal(app.store.data.settings.ambientVolume, 0.55);
+  assert.equal(el('label-ambient-volume').textContent, '55%');
+
+  el('btn-setting-theme').click();
+  assert.equal(document.body.dataset.theme, 'dark');
+  el('btn-setting-tips').click();
+  assert.equal(app.store.data.settings.showTips, false);
+
+  // Reset Save shows global toast outside #screen-game and clears progress
+  el('btn-reset-progress').click();
+  assert.equal(app.store.data.unlockedLevel, 1);
+  assert.equal(el('toast-banner').textContent, 'Campaign progress reset.');
+  assert.equal(el('toast-banner').classList.contains('hidden'), false);
+  assert.equal(el('menu-progress-text').textContent, '0/6 Levels • Ready to Build');
+
+  // Escape from Settings / HowTo / Levels returns to Main Menu
+  dispatchWindowKey('Escape');
+  assert.equal(el('screen-menu').classList.contains('screen--active'), true);
+
+  el('btn-how-to-play').click();
+  assert.equal(el('screen-howto').classList.contains('screen--active'), true);
+  dispatchWindowKey('Escape');
+  assert.equal(el('screen-menu').classList.contains('screen--active'), true);
+
+  el('btn-level-select').click();
+  assert.equal(el('screen-levels').classList.contains('screen--active'), true);
+  dispatchWindowKey('Escape');
+  assert.equal(el('screen-menu').classList.contains('screen--active'), true);
+});

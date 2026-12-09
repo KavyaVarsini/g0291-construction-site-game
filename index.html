@@ -122,7 +122,7 @@
           </article>
           <article class="guide-card">
             <h3>2. Allocate Materials</h3>
-            <p>Every task requires exact quantities of <strong>Bricks</strong>, <strong>Cement</strong>, <strong>Steel</strong>, and <strong>Planks</strong>. Select a task and allocate materials from the Site Inventory before construction can begin. Watch for delivery trucks in Levels 3 &amp; 4!</p>
+            <p>Every task requires exact quantities of <strong>Bricks</strong>, <strong>Cement</strong>, <strong>Steel</strong>, and <strong>Planks</strong>. Select a task and allocate materials from the Site Inventory before construction can begin. Watch for delivery trucks in Levels 3–6!</p>
           </article>
           <article class="guide-card">
             <h3>3. Dependencies &amp; Deadlines</h3>
@@ -277,9 +277,6 @@
             <span id="tutorial-text"></span>
             <button id="btn-dismiss-tip" class="tutorial-close" type="button" aria-label="Dismiss guide">✕</button>
           </div>
-
-          <!-- Toast Notification -->
-          <div id="toast-banner" class="toast-banner hidden" role="alert"></div>
         </div>
 
         <div id="selection-banner" class="selection-banner hidden" role="status">
@@ -413,6 +410,9 @@
       </div>
     </div>
   </div>
+
+  <!-- Global Toast Notification (visible on all screens) -->
+  <div id="toast-banner" class="toast-banner hidden" role="alert"></div>
 
   <!-- Game Modules (order matters for browser script loading) -->
   <script src="js/audio.js"></script>

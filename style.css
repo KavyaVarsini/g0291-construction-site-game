@@ -952,10 +952,11 @@ kbd {
 }
 
 .toast-banner {
-  position: absolute;
-  bottom: 14px;
+  position: fixed;
+  bottom: 16px;
   left: 50%;
   transform: translateX(-50%);
+  z-index: 70;
   background: rgba(22, 30, 39, 0.95);
   border: 1px solid var(--orange);
   color: var(--white);
@@ -965,6 +966,8 @@ kbd {
   font-weight: 700;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
   pointer-events: none;
+  max-width: 92vw;
+  text-align: center;
 }
 
 .toast-banner.is-error {

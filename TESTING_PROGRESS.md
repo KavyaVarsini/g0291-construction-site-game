@@ -28,7 +28,7 @@
 
 ### Commit 2 of 22
 - **Additional commit number:** 2
-- **Commit hash:** _(recorded on next commit after creation)_
+- **Commit hash:** `127c287`
 - **Commit message:** `test: Verify demo and tutorial interactions`
 - **Feature tested:** First-launch auto-show pre-game briefing (`#overlay-tutorial`), step navigation (`Next`/`Back`/`Skip`), spotlight highlights, keyboard controls (`ArrowRight`, `ArrowLeft`, `Enter`, `Space`, `Escape`), `chk-tut-dont-show` persistence, and tutorial replay from HUD and Pause menus.
 - **Issues identified:**
@@ -39,5 +39,25 @@
   - Reset `this.tipsDismissed = false` in `GameUI.openPreGameTutorial()` (`js/ui.js`).
   - Added Commit 2 tutorial DOM tests in `tests/ui-dom.test.js`.
 - **Testing result:** `npm test` — 16/16 passed.
-- **Actual commit timestamp:** `2026-12-09T18:40:00+05:30` _(exact git timestamp verified on next entry)_
-- **Next eligible commit time:** +5 minutes after actual Commit 2 timestamp
+- **Actual commit timestamp:** `2026-12-09T18:43:48+05:30`
+- **Next eligible commit time:** `2026-12-09T18:48:48+05:30`
+
+---
+
+### Commit 3 of 22
+- **Additional commit number:** 3
+- **Commit hash:** _(recorded on next commit after creation)_
+- **Commit message:** `test: Validate main menu functionality`
+- **Feature tested:** Main Menu screen transitions (`Level Selection`, `How to Play`, `Settings & Audio`), campaign progress bar, all Settings controls (SFX mute/volume, ambient mute/volume, UI theme, tooltips, Reset Save), Escape back-to-menu navigation, and global toast visibility.
+- **Issues identified:**
+  1. `#toast-banner` was nested inside `#screen-game` (`#canvas-stage`), making toast notifications (such as `"Campaign progress reset."` in Settings and `"App installed!"` on Main Menu) invisible outside gameplay (`index.html`, `style.css`).
+  2. `#screen-howto` text still referenced `"Levels 3 & 4!"` instead of `"Levels 3–6!"` (`index.html`).
+  3. Pressing `Escape` on sub-screens (`levels`, `howto`, `settings`) did not return to the Main Menu (`js/main.js`).
+- **Fixes applied:**
+  - Moved `#toast-banner` to `#app` root with `position: fixed; z-index: 70` so toasts display across all screens (`index.html`, `style.css`).
+  - Updated `#screen-howto` delivery text to `"Levels 3–6!"` (`index.html`).
+  - Added `Escape` key handler in `js/main.js` to return to `'menu'` from sub-screens while stopping any ambient preview.
+  - Added Commit 3 DOM tests in `tests/ui-dom.test.js`.
+- **Testing result:** `npm test` — 17/17 passed.
+- **Actual commit timestamp:** `2026-12-09T18:50:00+05:30` _(exact git timestamp verified on next entry)_
+- **Next eligible commit time:** +5 minutes after actual Commit 3 timestamp

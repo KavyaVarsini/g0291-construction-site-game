@@ -352,7 +352,16 @@
       return;
     }
 
-    if (game.status !== 'playing' && game.status !== 'paused') return;
+    if (game.status !== 'playing' && game.status !== 'paused') {
+      const menuActive =
+        ui.screens.menu && ui.screens.menu.classList.contains('screen--active');
+      if (e.code === 'Escape' && !menuActive) {
+        audio.playClick();
+        audio.stopAmbient();
+        ui.showScreen('menu');
+      }
+      return;
+    }
 
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
       e.preventDefault();
