@@ -356,6 +356,7 @@
       const mode = options.mode || 'start';
       this.tutorialMode = mode;
       this.tutorialStepIndex = 0;
+      this.tipsDismissed = false;
 
       if (this.game.status === 'playing') {
         this.game.setPaused(true);

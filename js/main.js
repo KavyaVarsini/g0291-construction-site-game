@@ -329,11 +329,18 @@
   // ==================== KEYBOARD INTERACTION ====================
   window.addEventListener('keydown', (e) => {
     if (ui.isTutorialOpen()) {
+      const targetTag = e.target && e.target.tagName ? String(e.target.tagName).toUpperCase() : '';
+      const onInteractive = targetTag === 'BUTTON' || targetTag === 'INPUT';
+
       if (e.code === 'Escape') {
         e.preventDefault();
         audio.playClick();
         ui.closePreGameTutorial();
-      } else if (e.code === 'ArrowRight' || e.code === 'Enter' || e.code === 'Space') {
+      } else if (e.code === 'ArrowRight') {
+        e.preventDefault();
+        audio.playClick();
+        ui.nextTutorialStep();
+      } else if ((e.code === 'Enter' || e.code === 'Space') && !onInteractive) {
         e.preventDefault();
         audio.playClick();
         ui.nextTutorialStep();

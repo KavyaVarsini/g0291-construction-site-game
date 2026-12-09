@@ -66,3 +66,73 @@ test('COMMIT 1: Landing page navigation, controls, theme/sound chips, and Play C
   maxedApp.el('btn-play').click();
   assert.equal(maxedApp.app.game.levelId, 6);
 });
+
+test('COMMIT 2: Pre-game tutorial auto-show, step navigation, spotlights, replay, and exit', () => {
+  const { app, el, dispatchWindowKey } = createBootedApp();
+
+  // First-time player clicking Play Campaign starts Level 1 paused with pre-game briefing open
+  el('btn-play').click();
+  assert.equal(app.game.levelId, 1);
+  assert.equal(app.game.status, 'paused');
+  assert.equal(app.ui.isTutorialOpen(), true);
+  assert.equal(el('tut-step-badge').textContent, 'SITE BRIEFING • STEP 1 OF 5');
+  assert.equal(el('btn-tut-prev').disabled, true);
+  assert.equal(el('canvas-stage').classList.contains('tutorial-spotlight'), true);
+
+  // Advance through all 5 steps and verify spotlights move cleanly
+  el('btn-tut-next').click();
+  assert.equal(el('tut-step-badge').textContent, 'SITE BRIEFING • STEP 2 OF 5');
+  assert.equal(el('btn-tut-prev').disabled, false);
+  assert.equal(el('canvas-stage').classList.contains('tutorial-spotlight'), false);
+  assert.equal(el('card-crew').classList.contains('tutorial-spotlight'), true);
+
+  // Back button returns to step 1
+  el('btn-tut-prev').click();
+  assert.equal(el('tut-step-badge').textContent, 'SITE BRIEFING • STEP 1 OF 5');
+
+  // ArrowRight advances; Enter on focused BUTTON must NOT double-advance via window handler
+  dispatchWindowKey('ArrowRight');
+  assert.equal(el('tut-step-badge').textContent, 'SITE BRIEFING • STEP 2 OF 5');
+  dispatchWindowKey('Enter', { target: el('btn-tut-prev') });
+  assert.equal(el('tut-step-badge').textContent, 'SITE BRIEFING • STEP 2 OF 5');
+
+  // Step through to step 5 and start actual game
+  dispatchWindowKey('ArrowRight'); // Step 3 (#card-materials)
+  assert.equal(el('card-materials').classList.contains('tutorial-spotlight'), true);
+  dispatchWindowKey('ArrowRight'); // Step 4 (#card-tasks)
+  assert.equal(el('card-tasks').classList.contains('tutorial-spotlight'), true);
+  dispatchWindowKey('ArrowRight'); // Step 5 (#hud-bar)
+  assert.equal(el('hud-bar').classList.contains('tutorial-spotlight'), true);
+  assert.equal(el('btn-tut-next').textContent, '▶ Start Building!');
+
+  // Uncheck "don't show automatically", finish tutorial -> starts gameplay & keeps auto-show enabled
+  el('chk-tut-dont-show').checked = false;
+  el('btn-tut-next').click();
+  assert.equal(app.ui.isTutorialOpen(), false);
+  assert.equal(app.game.status, 'playing');
+  assert.equal(el('hud-bar').classList.contains('tutorial-spotlight'), false);
+  assert.equal(app.store.data.tutorialCompleted, false);
+
+  // Replay tutorial from HUD button -> opens in resume mode, even if tips were dismissed
+  el('btn-dismiss-tip').click();
+  el('btn-hud-tutorial').click();
+  assert.equal(app.ui.isTutorialOpen(), true);
+  assert.equal(app.game.status, 'paused');
+  assert.equal(app.ui.tipsDismissed, false);
+
+  // Exit via Escape marks completed when checkbox is checked and resumes play
+  el('chk-tut-dont-show').checked = true;
+  dispatchWindowKey('Escape');
+  assert.equal(app.ui.isTutorialOpen(), false);
+  assert.equal(app.game.status, 'playing');
+  assert.equal(app.store.data.tutorialCompleted, true);
+
+  // Replay from Pause menu also works cleanly
+  el('btn-hud-pause').click();
+  assert.equal(app.game.status, 'paused');
+  el('btn-pause-tutorial').click();
+  assert.equal(app.ui.isTutorialOpen(), true);
+  el('btn-tut-skip').click();
+  assert.equal(app.ui.isTutorialOpen(), false);
+  assert.equal(app.game.status, 'playing');
+});
