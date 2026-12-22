@@ -143,6 +143,9 @@
     setPaused(paused) {
       if (this.status !== 'playing' && this.status !== 'paused') return;
       this.status = paused ? 'paused' : 'playing';
+      if (paused) {
+        this.keysDown = {};
+      }
       if (this.audio) {
         if (paused && typeof this.audio.stopAmbient === 'function') {
           this.audio.stopAmbient();

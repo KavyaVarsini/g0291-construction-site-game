@@ -84,7 +84,7 @@
 
 ### Commit 5 of 22
 - **Additional commit number:** 5
-- **Commit hash:** _(recorded on next commit after creation)_
+- **Commit hash:** `dc7ee69`
 - **Commit message:** `test: Validate core gameplay mechanics`
 - **Feature tested:** Core gameplay worker assignment, slot positioning after reassignment, material allocation, and paused-state action guards.
 - **Issues identified:**
@@ -95,4 +95,26 @@
   - Updated `WorkerManager.assignWorker()` to pick the first unoccupied perimeter slot (`js/workers.js`).
   - Added Commit 5 core gameplay unit tests in `tests/game-logic.test.js`.
 - **Testing result:** `npm test` — 19/19 passed.
-- **Actual commit timestamp:** `2026-12-22T18:28:00+05:30` _(exact git timestamp verified on next entry)_
+- **Actual commit timestamp:** `2026-12-22T18:30:08+05:30`
+- **Next eligible commit time:** `2026-12-22T18:35:08+05:30`
+
+---
+
+### Commit 6 of 22
+- **Additional commit number:** 6
+- **Commit hash:** _(recorded on next commit after creation)_
+- **Commit message:** `test: Verify player controls and input handling`
+- **Feature tested:** Mouse clicks, right-click unassign, touch drag-cancel, keyboard cursor movement (`WASD`/Arrows), action shortcuts (`Space`, `E`, `F`, `M`, `1`–`4`, `R`, `Esc`), `blur` focus loss, and key repeat debouncing, plus `README.md` controls/test documentation sync.
+- **Issues identified:**
+  1. Held movement keys in `game.keysDown` remained stuck when the browser window lost focus (`blur`) or when pausing gameplay (`Escape`), causing cursor drift on resume (`js/main.js`, `js/game.js`).
+  2. Holding discrete shortcut keys (`F`, `M`, `Space`, `E`, `1`–`4`, `R`, `Esc`) triggered repeated toggles via `e.repeat` (`js/main.js`).
+  3. `toCanvasCoords()` could produce `NaN` if a synthetic `click` lacked `clientX`/`clientY` (`js/main.js`).
+  4. `README.md` did not yet list `tests/ui-dom.test.js` or mobile touch drag-cancel / long-press controls.
+- **Fixes applied:**
+  - Cleared `game.keysDown` on `window` `blur` (`js/main.js`) and inside `setPaused(true)` (`js/game.js`).
+  - Ignored `e.repeat` for discrete action keys (`js/main.js`).
+  - Guarded `toCanvasCoords()` when `clientX`/`clientY` are non-finite (`js/main.js`).
+  - Updated `README.md` controls and test structure section, and added Commit 6 control tests in `tests/ui-dom.test.js`.
+- **Testing result:** `npm test` — 20/20 passed.
+- **Actual commit timestamp:** `2026-12-22T18:39:00+05:30` _(exact git timestamp verified on next entry)_
+- **Next eligible commit time:** +5 minutes after actual Commit 6 timestamp

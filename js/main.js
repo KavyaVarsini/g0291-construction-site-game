@@ -260,6 +260,10 @@
       offsetY = (rect.height - drawH) / 2;
     }
 
+    if (!Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) {
+      return { x: CANVAS_WIDTH / 2, y: CANVAS_HEIGHT / 2 };
+    }
+
     return {
       x: ((event.clientX - rect.left - offsetX) / Math.max(1, drawW)) * CANVAS_WIDTH,
       y: ((event.clientY - rect.top - offsetY) / Math.max(1, drawH)) * CANVAS_HEIGHT,
@@ -374,6 +378,20 @@
 
     game.keysDown[e.code] = true;
 
+    const isDiscreteAction = [
+      'Escape',
+      'KeyR',
+      'Space',
+      'KeyE',
+      'KeyF',
+      'KeyM',
+      'Digit1',
+      'Digit2',
+      'Digit3',
+      'Digit4',
+    ].includes(e.code);
+    if (e.repeat && isDiscreteAction) return;
+
     if (e.code === 'Escape') {
       if (game.status === 'playing') {
         game.setPaused(true);
@@ -417,6 +435,10 @@
 
   window.addEventListener('keyup', (e) => {
     delete game.keysDown[e.code];
+  });
+
+  window.addEventListener('blur', () => {
+    game.keysDown = {};
   });
 
   // ==================== MAIN ANIMATION LOOP ====================

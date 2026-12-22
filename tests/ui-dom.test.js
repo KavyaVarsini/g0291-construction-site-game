@@ -267,3 +267,71 @@ test('COMMIT 4: Level selection renders all 6 levels, locks/unlocks, replay, and
   assert.equal(el('screen-levels').classList.contains('screen--active'), true);
   assert.equal(app.game.status, 'idle');
 });
+
+test('COMMIT 6: Player controls handle mouse, touch drag-cancel, keyboard cursor, shortcuts, repeat & blur', () => {
+  const { window, app, el, dispatchWindowKey } = createBootedApp({ tutorialCompleted: true });
+  app.ui.startLevel(1, { skipTutorial: true });
+
+  const canvas = el('game-canvas');
+  const w1 = app.game.workerManager.getById('w1');
+  const foundation = app.game.taskManager.getById('t1-foundation');
+
+  // Pointer click selects worker, second pointer click assigns to task, right-click unassigns
+  canvas.dispatchEvent({ type: 'pointerdown', pointerId: 1, button: 0, clientX: w1.x, clientY: w1.y, pointerType: 'mouse' });
+  canvas.dispatchEvent({ type: 'pointerup', pointerId: 1, button: 0, clientX: w1.x, clientY: w1.y, pointerType: 'mouse' });
+  assert.equal(app.game.selectedWorkerId, 'w1');
+
+  canvas.dispatchEvent({ type: 'pointerdown', pointerId: 2, button: 0, clientX: foundation.x, clientY: foundation.y, pointerType: 'mouse' });
+  canvas.dispatchEvent({ type: 'pointerup', pointerId: 2, button: 0, clientX: foundation.x, clientY: foundation.y, pointerType: 'mouse' });
+  assert.equal(w1.assignedTaskId, 't1-foundation');
+
+  canvas.dispatchEvent({ type: 'contextmenu', clientX: w1.x, clientY: w1.y, preventDefault: () => {} });
+  assert.equal(w1.assignedTaskId, null);
+
+  // Touch drag > 24px cancels tap so scrolling/panning does not mis-select
+  canvas.dispatchEvent({ type: 'pointerdown', pointerId: 3, button: 0, clientX: w1.x, clientY: w1.y, pointerType: 'touch' });
+  canvas.dispatchEvent({ type: 'pointerup', pointerId: 3, button: 0, clientX: w1.x + 40, clientY: w1.y, pointerType: 'touch' });
+  assert.equal(app.game.selectedWorkerId, null);
+
+  // Synthetic click without coordinates safely defaults to canvas center without NaN
+  canvas.dispatchEvent({ type: 'click' });
+  assert.equal(Number.isFinite(app.game.cursor.x), true);
+  assert.equal(Number.isFinite(app.game.cursor.y), true);
+
+  // Keyboard movement updates cursor; blur and pause clear held movement keys
+  dispatchWindowKey('ArrowRight');
+  assert.equal(app.game.keysDown.ArrowRight, true);
+  const startX = app.game.cursor.x;
+  app.game.step(0.1);
+  assert.ok(app.game.cursor.x > startX);
+
+  window.dispatchEvent({ type: 'blur' });
+  assert.deepEqual(app.game.keysDown, {});
+
+  // Held F repeat must NOT flicker speed multiplier back and forth
+  assert.equal(app.game.speedMultiplier, 1);
+  dispatchWindowKey('KeyF', { repeat: false });
+  assert.equal(app.game.speedMultiplier, 2);
+  dispatchWindowKey('KeyF', { repeat: true });
+  assert.equal(app.game.speedMultiplier, 2);
+
+  // Digit1-4 quick-allocates selected material to selected task
+  const prevCement = app.game.resourceManager.getAvailable('cement');
+  dispatchWindowKey('Digit2', { repeat: false });
+  assert.equal(app.game.selectedMaterial, 'cement');
+  assert.ok(app.game.resourceManager.getAvailable('cement') < prevCement);
+
+  // M toggles minimap and ignores key repeat
+  assert.equal(app.game.showMinimap, true);
+  dispatchWindowKey('KeyM', { repeat: false });
+  assert.equal(app.game.showMinimap, false);
+  dispatchWindowKey('KeyM', { repeat: true });
+  assert.equal(app.game.showMinimap, false);
+
+  // Pause clears held keys
+  dispatchWindowKey('KeyW');
+  assert.equal(app.game.keysDown.KeyW, true);
+  dispatchWindowKey('Escape');
+  assert.equal(app.game.status, 'paused');
+  assert.deepEqual(app.game.keysDown, {});
+});

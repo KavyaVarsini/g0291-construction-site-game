@@ -36,7 +36,8 @@ g0291-construction-site/
 │   ├── ui.js                # HUD, side command panel, pre-game briefing & localStorage progression
 │   └── main.js              # App bootstrap, input handling, PWA install/SW & animation loop
 └── tests/
-    └── game-logic.test.js   # Automated Node.js unit & full-level solvability tests
+    ├── game-logic.test.js   # Automated Node.js unit & full-level solvability tests
+    └── ui-dom.test.js       # Automated DOM, navigation, controls & UI regression tests
 ```
 
 ---
@@ -73,6 +74,7 @@ Because all scripts use classic browser namespaces without requiring a bundler, 
   - **Turbo Mixer / Tower Crane Boost**: Temporarily boosts construction speed by +35% on matching task types.
 - **Left Click Arrived Delivery Truck**: Unloads incoming supply convoy immediately (+50 score bonus).
 - **Left Click Sky Radar (`RADAR [M]`)**: Show/hide the live Site Radar minimap in the canvas sky strip.
+- **Touch Controls (Mobile / Tablet):** Tap workers, tasks, equipment, or trucks; long-press a worker to quick-unassign; drag >24px cancels accidental taps.
 
 ### Keyboard Controls
 - **`W A S D` / `Arrow Keys`**: Move the on-canvas Site Cursor.
