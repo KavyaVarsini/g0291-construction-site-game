@@ -335,3 +335,67 @@ test('COMMIT 6: Player controls handle mouse, touch drag-cancel, keyboard cursor
   assert.equal(app.game.status, 'paused');
   assert.equal(Object.keys(app.game.keysDown).length, 0);
 });
+
+test('COMMIT 7: Interactive sidebar elements, worker/task/material buttons, reclaim, and banners work', () => {
+  const { app, el } = createBootedApp({ tutorialCompleted: true });
+  app.ui.startLevel(1, { skipTutorial: true });
+
+  // Worker chips select/deselect and Clear Selection banner hides cleanly
+  const workerChips = el('worker-list').children;
+  assert.equal(workerChips.length, 2);
+  workerChips[0].click();
+  assert.equal(app.game.selectedWorkerId, 'w1');
+  assert.equal(el('selection-banner').classList.contains('hidden'), false);
+  el('btn-clear-selection').click();
+  assert.equal(app.game.selectedWorkerId, null);
+  assert.equal(el('selection-banner').classList.contains('hidden'), true);
+
+  // Select worker chip then click "Assign Worker" button on Foundation task card -> clears selection banner immediately
+  el('worker-list').children[0].click();
+  assert.equal(app.game.selectedWorkerId, 'w1');
+  const foundationCard = el('task-list').children[0];
+  const actionsDiv = foundationCard.children[foundationCard.children.length - 1];
+  const assignBtn = actionsDiv.children.find((b) => b.textContent === 'Assign Worker');
+  assert.ok(assignBtn);
+  assignBtn.click();
+  assert.equal(app.game.workerManager.getById('w1').assignedTaskId, 't1-foundation');
+  assert.equal(app.game.selectedWorkerId, null);
+  assert.equal(el('selection-banner').classList.contains('hidden'), true);
+
+  // Click Material Inventory button allocates materials to selected task
+  const matButtons = el('material-inventory').children;
+  assert.equal(matButtons.length, 4);
+  const startCement = app.game.resourceManager.getAvailable('cement');
+  matButtons[1].click(); // Cement
+  assert.ok(app.game.resourceManager.getAvailable('cement') < startCement);
+
+  // Reclaim button returns partial materials on unstarted task
+  const updatedCard = el('task-list').children[0];
+  const updatedActions = updatedCard.children[updatedCard.children.length - 1];
+  const reclaimBtn = updatedActions.children.find((b) => b.textContent === 'Reclaim');
+  assert.ok(reclaimBtn);
+  reclaimBtn.click();
+  assert.equal(app.game.taskManager.getById('t1-foundation').allocatedMaterials.cement, 0);
+
+  // Allocate Materials button supplies all missing materials in one click
+  const cardAfterReclaim = el('task-list').children[0];
+  const allocBtn = cardAfterReclaim.children[cardAfterReclaim.children.length - 1].children.find(
+    (b) => b.textContent === 'Allocate Materials'
+  );
+  assert.ok(allocBtn);
+  allocBtn.click();
+  assert.equal(app.game.taskManager.getById('t1-foundation').hasAllMaterials(), true);
+
+  // Dismiss tip button hides tutorial banner
+  assert.equal(el('tutorial-banner').classList.contains('hidden'), false);
+  el('btn-dismiss-tip').click();
+  assert.equal(el('tutorial-banner').classList.contains('hidden'), true);
+
+  // HUD Speed & Sound buttons work interactively
+  el('btn-hud-speed').click();
+  assert.equal(app.game.speedMultiplier, 2);
+  assert.equal(el('btn-hud-speed').textContent, '⏩ 2×');
+  el('btn-hud-sound').click();
+  assert.equal(app.store.data.settings.muted, true);
+  assert.equal(el('btn-hud-sound').textContent, '🔇');
+});

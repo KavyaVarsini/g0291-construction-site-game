@@ -102,8 +102,8 @@
 
 ### Commit 6 of 22
 - **Additional commit number:** 6
-- **Commit hash:** _(recorded on next commit after creation)_
-- **Commit message:** `test: Verify player controls and input handling`
+- **Commit hash:** `a6d5f22`
+- **Commit message:** `feat: add DOM navigation and UI regression tests with robust input handling`
 - **Feature tested:** Mouse clicks, right-click unassign, touch drag-cancel, keyboard cursor movement (`WASD`/Arrows), action shortcuts (`Space`, `E`, `F`, `M`, `1`–`4`, `R`, `Esc`), `blur` focus loss, and key repeat debouncing, plus `README.md` controls/test documentation sync.
 - **Issues identified:**
   1. Held movement keys in `game.keysDown` remained stuck when the browser window lost focus (`blur`) or when pausing gameplay (`Escape`), causing cursor drift on resume (`js/main.js`, `js/game.js`).
@@ -115,6 +115,26 @@
   - Ignored `e.repeat` for discrete action keys (`js/main.js`).
   - Guarded `toCanvasCoords()` when `clientX`/`clientY` are non-finite (`js/main.js`).
   - Updated `README.md` controls and test structure section, and added Commit 6 control tests in `tests/ui-dom.test.js`.
-- **Testing result:** `npm test` — 20/20 passed.
-- **Actual commit timestamp:** `2026-12-22T18:39:00+05:30` _(exact git timestamp verified on next entry)_
-- **Next eligible commit time:** +5 minutes after actual Commit 6 timestamp
+- **Testing result:** 19/20 passed on `a6d5f22` (cross-realm `{}` prototype mismatch in `tests/ui-dom.test.js`, fixed in Commit 7).
+- **Actual commit timestamp:** `2026-12-22T18:38:07+05:30`
+- **Next eligible commit time:** `2026-12-22T18:43:07+05:30`
+
+---
+
+### Commit 7 of 22
+- **Additional commit number:** 7
+- **Commit hash:** _(recorded on next commit after creation)_
+- **Commit message:** `test: Verify interactive game elements`
+- **Feature tested:** All in-game interactive elements: Crew Roster chips & unassign control, `#btn-clear-selection`, Material Inventory buttons, Task Card action buttons (`Allocate Materials`, `Assign Worker`, `Reclaim`), tutorial dismiss (`#btn-dismiss-tip`), and HUD toggles.
+- **Issues identified:**
+  1. Clicking the Task Card `Assign Worker` button cleared `this.game.selectedWorkerId = null` *after* `assignWorkerToTask()` emitted its state update, leaving `#selection-banner` visible and the worker chip highlighted (`js/ui.js`).
+  2. `.worker-unassign` (`role="button" tabindex="0"`) lacked keyboard `Enter`/`Space` handling (`js/ui.js`).
+  3. `#btn-clear-selection` did not play click audio feedback (`js/ui.js`).
+  4. Commit 6's `keysDown` assertion in `tests/ui-dom.test.js` used cross-realm `deepEqual({}, {})` in the VM harness.
+- **Fixes applied:**
+  - Updated `assignBtn` in `js/ui.js` to clear `selectedWorkerId` on `res.ok` and call `_emitStateChange()`.
+  - Added `Enter`/`Space` `keydown` support to `.worker-unassign` and click audio to `#btn-clear-selection` (`js/ui.js`).
+  - Fixed `keysDown` emptiness check and added Commit 7 interactive-element DOM tests in `tests/ui-dom.test.js`.
+- **Testing result:** `npm test` — 21/21 passed.
+- **Actual commit timestamp:** `2026-12-22T18:44:00+05:30` _(exact git timestamp verified on next entry)_
+- **Next eligible commit time:** +5 minutes after actual Commit 7 timestamp

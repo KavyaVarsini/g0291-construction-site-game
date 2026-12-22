@@ -310,6 +310,7 @@
       }
       if (this.el.btnClearSelection) {
         this.el.btnClearSelection.addEventListener('click', () => {
+          this.audio.playClick();
           this.game.selectedWorkerId = null;
           this.game._emitStateChange();
         });
@@ -896,6 +897,13 @@
             e.stopPropagation();
             this.game.unassignWorker(w.id);
           });
+          unassignEl.addEventListener('keydown', (e) => {
+            if (e.code === 'Enter' || e.code === 'Space') {
+              e.preventDefault();
+              e.stopPropagation();
+              this.game.unassignWorker(w.id);
+            }
+          });
         }
         btn.addEventListener('click', () => {
           if (snap.selectedWorkerId === w.id) {
@@ -1025,8 +1033,11 @@
             }`;
             assignBtn.textContent = 'Assign Worker';
             assignBtn.addEventListener('click', () => {
-              this.game.assignWorkerToTask(snap.selectedWorkerId, t.id);
-              this.game.selectedWorkerId = null;
+              const res = this.game.assignWorkerToTask(snap.selectedWorkerId, t.id);
+              if (res && res.ok) {
+                this.game.selectedWorkerId = null;
+                this.game._emitStateChange();
+              }
             });
             actions.appendChild(assignBtn);
           }
