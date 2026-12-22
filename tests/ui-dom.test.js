@@ -306,7 +306,7 @@ test('COMMIT 6: Player controls handle mouse, touch drag-cancel, keyboard cursor
   assert.ok(app.game.cursor.x > startX);
 
   window.dispatchEvent({ type: 'blur' });
-  assert.deepEqual(app.game.keysDown, {});
+  assert.equal(Object.keys(app.game.keysDown).length, 0);
 
   // Held F repeat must NOT flicker speed multiplier back and forth
   assert.equal(app.game.speedMultiplier, 1);
@@ -333,5 +333,5 @@ test('COMMIT 6: Player controls handle mouse, touch drag-cancel, keyboard cursor
   assert.equal(app.game.keysDown.KeyW, true);
   dispatchWindowKey('Escape');
   assert.equal(app.game.status, 'paused');
-  assert.deepEqual(app.game.keysDown, {});
+  assert.equal(Object.keys(app.game.keysDown).length, 0);
 });
