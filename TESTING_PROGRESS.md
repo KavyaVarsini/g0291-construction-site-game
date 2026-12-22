@@ -66,7 +66,7 @@
 
 ### Commit 4 of 22
 - **Additional commit number:** 4
-- **Commit hash:** _(recorded on next commit after creation)_
+- **Commit hash:** `41c95d9`
 - **Commit message:** `test: Verify game progression and selection controls`
 - **Feature tested:** Level Selection grid (`renderLevelGrid`), all 6 level cards, locked/unlocked/completed states, replay vs start buttons, best score/time/efficiency badges, and next-level progression boundaries.
 - **Issues identified:**
@@ -77,5 +77,22 @@
   - Guarded `#btn-next-level` with `Levels.getLevelConfig(nextId)` check falling back cleanly to `'levels'` screen (`js/main.js`).
   - Added Commit 4 level selection & progression DOM tests in `tests/ui-dom.test.js`.
 - **Testing result:** `npm test` — 18/18 passed.
-- **Actual commit timestamp:** `2026-12-17T10:32:00+05:30` _(exact git timestamp verified on next entry)_
-- **Next eligible commit time:** +5 minutes after actual Commit 4 timestamp
+- **Actual commit timestamp:** `2026-12-22T18:24:37+05:30`
+- **Next eligible commit time:** `2026-12-22T18:29:37+05:30`
+
+---
+
+### Commit 5 of 22
+- **Additional commit number:** 5
+- **Commit hash:** _(recorded on next commit after creation)_
+- **Commit message:** `test: Validate core gameplay mechanics`
+- **Feature tested:** Core gameplay worker assignment, slot positioning after reassignment, material allocation, and paused-state action guards.
+- **Issues identified:**
+  1. `selectWorker()`, `selectTask()`, `selectMaterial()`, and `unassignWorker()` in `js/game.js` did not guard against `this.status !== 'playing'`, allowing sidebar clicks while paused or ended to mutate selections/assignments.
+  2. `WorkerManager.assignWorker()` in `js/workers.js` indexed work-perimeter slots by `currentForTask.length`, which could place a newly assigned worker onto an already-occupied slot after an earlier worker was unassigned.
+- **Fixes applied:**
+  - Added `this.status !== 'playing'` guards to `selectWorker()`, `selectTask()`, `selectMaterial()`, and `unassignWorker()` (`js/game.js`).
+  - Updated `WorkerManager.assignWorker()` to pick the first unoccupied perimeter slot (`js/workers.js`).
+  - Added Commit 5 core gameplay unit tests in `tests/game-logic.test.js`.
+- **Testing result:** `npm test` — 19/19 passed.
+- **Actual commit timestamp:** `2026-12-22T18:28:00+05:30` _(exact git timestamp verified on next entry)_

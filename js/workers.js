@@ -228,14 +228,21 @@
       worker.assignedTaskId = task.id;
       worker.utilized = true;
 
-      // Position worker neatly around the task's work perimeter
+      // Position worker neatly around the task's work perimeter without overlapping existing slots
       const offsets = [
         { dx: -26, dy: 24 },
         { dx: 26, dy: 24 },
         { dx: 0, dy: -26 },
         { dx: -36, dy: -8 },
       ];
-      const slot = offsets[(currentForTask.length + slotIndex) % offsets.length];
+      const freeSlot = offsets.find((o) => {
+        const sx = task.x + o.dx;
+        const sy = task.y + o.dy;
+        return !currentForTask.some(
+          (w) => Math.hypot(w.targetX - sx, w.targetY - sy) < 4
+        );
+      });
+      const slot = freeSlot || offsets[(currentForTask.length + slotIndex) % offsets.length];
       worker.setTarget(task.x + slot.dx, task.y + slot.dy);
 
       return { ok: true, worker, reassignedFrom: previousTaskId };

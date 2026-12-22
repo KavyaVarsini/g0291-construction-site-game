@@ -499,6 +499,31 @@ test('Route preview data tracks moving workers and inbound delivery convoys', ()
   assert.equal(game.showMinimap, false);
 });
 
+test('COMMIT 5: Core gameplay enforces playing state for selections and assigns distinct worker slots', () => {
+  const game = new ConstructionGame({ headless: true });
+  game.loadLevel(1);
+
+  // Assign both workers to Brick Laying (after unlocking), or test slot spacing on Foundation/Bricks
+  const bricks = game.taskManager.getById('t1-bricks');
+  bricks.status = 'pending';
+  game.assignWorkerToTask('w1', bricks.id);
+  game.assignWorkerToTask('w2', bricks.id);
+  const w1 = game.workerManager.getById('w1');
+  const w2 = game.workerManager.getById('w2');
+  assert.notEqual(`${w1.targetX},${w1.targetY}`, `${w2.targetX},${w2.targetY}`);
+
+  // Unassign w1 (slot 0) and re-assign: w1 must not overlap w2's slot
+  assert.equal(game.unassignWorker('w1'), true);
+  game.assignWorkerToTask('w1', bricks.id);
+  assert.notEqual(`${w1.targetX},${w1.targetY}`, `${w2.targetX},${w2.targetY}`);
+
+  // Selections and unassignment are ignored while paused
+  game.setPaused(true);
+  assert.equal(game.selectWorker('w1'), null);
+  assert.equal(game.selectTask('t1-foundation'), null);
+  assert.equal(game.unassignWorker('w2'), false);
+});
+
 test('All campaign levels (1 through 6) are fully playable and winnable within deadlines', () => {
   const levelIds = Levels.LEVELS.map((l) => l.id);
   assert.ok(levelIds.includes(5), 'Expected Level 5 to be registered in Levels.LEVELS');

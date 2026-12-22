@@ -169,6 +169,7 @@
     }
 
     selectWorker(workerId) {
+      if (this.status !== 'playing') return null;
       const w = this.workerManager ? this.workerManager.getById(workerId) : null;
       this.selectedWorkerId = w ? w.id : null;
       if (w && this.audio) this.audio.playClick();
@@ -177,6 +178,7 @@
     }
 
     selectTask(taskId) {
+      if (this.status !== 'playing') return null;
       const t = this.taskManager ? this.taskManager.getById(taskId) : null;
       if (!t) return null;
       this.selectedTaskId = t.id;
@@ -194,6 +196,7 @@
     }
 
     selectMaterial(materialType) {
+      if (this.status !== 'playing') return;
       if (!Resources.MATERIAL_TYPES.includes(materialType)) return;
       this.selectedMaterial = materialType;
 
@@ -226,7 +229,7 @@
     }
 
     unassignWorker(workerId) {
-      if (!this.workerManager) return false;
+      if (this.status !== 'playing' || !this.workerManager) return false;
       const oldTask = this.workerManager.unassignWorker(workerId);
       if (oldTask) {
         if (this.audio) this.audio.playClick();
