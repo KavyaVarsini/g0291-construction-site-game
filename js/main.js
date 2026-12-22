@@ -201,7 +201,12 @@
     audio.playClick();
     const nextId = game.levelId + 1;
     ui.hideAllOverlays();
-    ui.startLevel(nextId);
+    if (ns.Levels && ns.Levels.getLevelConfig(nextId)) {
+      ui.startLevel(nextId);
+    } else {
+      game.status = 'idle';
+      ui.showScreen('levels');
+    }
   });
 
   document.getElementById('btn-victory-replay').addEventListener('click', () => {

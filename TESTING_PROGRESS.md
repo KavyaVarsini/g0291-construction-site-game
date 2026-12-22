@@ -46,7 +46,7 @@
 
 ### Commit 3 of 22
 - **Additional commit number:** 3
-- **Commit hash:** _(recorded on next commit after creation)_
+- **Commit hash:** `1a6f3f6`
 - **Commit message:** `test: Validate main menu functionality`
 - **Feature tested:** Main Menu screen transitions (`Level Selection`, `How to Play`, `Settings & Audio`), campaign progress bar, all Settings controls (SFX mute/volume, ambient mute/volume, UI theme, tooltips, Reset Save), Escape back-to-menu navigation, and global toast visibility.
 - **Issues identified:**
@@ -59,5 +59,23 @@
   - Added `Escape` key handler in `js/main.js` to return to `'menu'` from sub-screens while stopping any ambient preview.
   - Added Commit 3 DOM tests in `tests/ui-dom.test.js`.
 - **Testing result:** `npm test` — 17/17 passed.
-- **Actual commit timestamp:** `2026-12-09T18:50:00+05:30` _(exact git timestamp verified on next entry)_
-- **Next eligible commit time:** +5 minutes after actual Commit 3 timestamp
+- **Actual commit timestamp:** `2026-12-09T19:06:48+05:30`
+- **Next eligible commit time:** `2026-12-09T19:11:48+05:30`
+
+---
+
+### Commit 4 of 22
+- **Additional commit number:** 4
+- **Commit hash:** _(recorded on next commit after creation)_
+- **Commit message:** `test: Verify game progression and selection controls`
+- **Feature tested:** Level Selection grid (`renderLevelGrid`), all 6 level cards, locked/unlocked/completed states, replay vs start buttons, best score/time/efficiency badges, and next-level progression boundaries.
+- **Issues identified:**
+  1. `renderLevelGrid()` called `record.rating.toLowerCase()` without a fallback if `rating` was missing in legacy/corrupted saves, and lacked `data-level-id` / `aria-label` attributes on level cards and action buttons (`js/ui.js`).
+  2. Clicking `#btn-next-level` when already on the final level (`Level 6`) could call `startLevel(7)` and throw an unknown level error (`js/main.js`).
+- **Fixes applied:**
+  - Guarded `record.rating` fallback (`'C'`) and added `data-level-id` + descriptive `aria-label` attributes in `renderLevelGrid()` (`js/ui.js`).
+  - Guarded `#btn-next-level` with `Levels.getLevelConfig(nextId)` check falling back cleanly to `'levels'` screen (`js/main.js`).
+  - Added Commit 4 level selection & progression DOM tests in `tests/ui-dom.test.js`.
+- **Testing result:** `npm test` — 18/18 passed.
+- **Actual commit timestamp:** `2026-12-17T10:32:00+05:30` _(exact git timestamp verified on next entry)_
+- **Next eligible commit time:** +5 minutes after actual Commit 4 timestamp

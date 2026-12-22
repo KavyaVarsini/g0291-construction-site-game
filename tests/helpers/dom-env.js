@@ -9,6 +9,13 @@ function makeClassList(initial = []) {
   return {
     add: (...tokens) => tokens.forEach((t) => set.add(t)),
     remove: (...tokens) => tokens.forEach((t) => set.delete(t)),
+    replaceAll(str) {
+      set.clear();
+      String(str || '')
+        .split(/\s+/)
+        .filter(Boolean)
+        .forEach((t) => set.add(t));
+    },
     toggle: (token, force) => {
       if (force === undefined) {
         if (set.has(token)) {
@@ -70,10 +77,17 @@ function createElement(tagName, id = '', initialClasses = []) {
   let _innerHTML = '';
   let _textContent = '';
 
+  const classList = makeClassList(initialClasses);
   const el = {
     tagName: String(tagName || 'div').toUpperCase(),
     id,
-    classList: makeClassList(initialClasses),
+    classList,
+    get className() {
+      return classList.toString();
+    },
+    set className(val) {
+      classList.replaceAll(val);
+    },
     dataset: {},
     style: {},
     disabled: false,

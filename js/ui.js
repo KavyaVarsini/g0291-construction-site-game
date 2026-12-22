@@ -596,9 +596,11 @@
         card.className = `level-card ${unlocked ? 'level-card--unlocked' : 'level-card--locked'} ${
           record ? 'level-card--completed' : ''
         }`;
+        card.dataset.levelId = String(lvl.id);
 
+        const safeRating = record && record.rating ? String(record.rating).toUpperCase() : 'C';
         const medalHtml = record
-          ? `<span class="medal-badge medal-badge--${record.rating.toLowerCase()}" title="Best Grade: ${record.rating}">${record.rating}</span>`
+          ? `<span class="medal-badge medal-badge--${safeRating.toLowerCase()}" title="Best Grade: ${safeRating}">${safeRating}</span>`
           : '';
 
         const statsHtml = record
@@ -643,9 +645,16 @@
 
         const btn = document.createElement('button');
         btn.type = 'button';
+        btn.dataset.levelId = String(lvl.id);
         btn.className = unlocked ? 'btn btn--primary' : 'btn btn--secondary';
         btn.disabled = !unlocked;
         btn.textContent = unlocked ? (record ? 'Replay Level' : 'Start Level') : '🔒 Locked';
+        btn.setAttribute(
+          'aria-label',
+          unlocked
+            ? `${record ? 'Replay' : 'Start'} Level ${lvl.id}: ${lvl.title}`
+            : `Level ${lvl.id}: ${lvl.title} (Locked)`
+        );
         btn.addEventListener('click', () => {
           this.audio.playClick();
           this.startLevel(lvl.id);

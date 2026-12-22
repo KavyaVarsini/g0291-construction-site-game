@@ -204,3 +204,66 @@ test('COMMIT 3: Main menu transitions, Settings controls, Escape back navigation
   dispatchWindowKey('Escape');
   assert.equal(el('screen-menu').classList.contains('screen--active'), true);
 });
+
+test('COMMIT 4: Level selection renders all 6 levels, locks/unlocks, replay, and safe next-level bounds', () => {
+  const { app, el } = createBootedApp({
+    unlockedLevel: 3,
+    tutorialCompleted: true,
+    completed: {
+      '1': { bestScore: 1500, rating: 'A', bestTime: 25, bestEfficiency: 96 },
+      '2': { bestScore: 2300, rating: 'S', bestTime: 70 },
+    },
+  });
+
+  el('btn-level-select').click();
+  assert.equal(el('screen-levels').classList.contains('screen--active'), true);
+
+  const cards = el('levels-grid').children;
+  assert.equal(cards.length, 6);
+  assert.equal(el('levels-summary').innerHTML.includes('2/6'), true);
+
+  // Completed Level 1 & 2 show Replay Level, unlocked Level 3 shows Start Level, Levels 4-6 are locked
+  const cardBtn = (card) => card.children.find((c) => c.tagName === 'BUTTON');
+  assert.equal(cards[0].classList.contains('level-card--completed'), true);
+  assert.equal(cardBtn(cards[0]).textContent, 'Replay Level');
+  assert.equal(cardBtn(cards[0]).disabled, false);
+
+  assert.equal(cards[1].classList.contains('level-card--completed'), true);
+  assert.equal(cards[1].innerHTML.includes('BEST TIME'), true);
+  assert.equal(cards[1].innerHTML.includes('—'), true); // Graceful fallback when bestEfficiency missing
+
+  assert.equal(cards[2].classList.contains('level-card--unlocked'), true);
+  assert.equal(cards[2].classList.contains('level-card--completed'), false);
+  assert.equal(cardBtn(cards[2]).textContent, 'Start Level');
+  assert.equal(cardBtn(cards[2]).disabled, false);
+
+  for (const lockedIdx of [3, 4, 5]) {
+    assert.equal(cards[lockedIdx].classList.contains('level-card--locked'), true);
+    assert.equal(cardBtn(cards[lockedIdx]).disabled, true);
+    assert.equal(cardBtn(cards[lockedIdx]).textContent, '🔒 Locked');
+  }
+
+  // Clicking locked button does not start level
+  cardBtn(cards[4]).click();
+  assert.equal(el('screen-levels').classList.contains('screen--active'), true);
+
+  // Clicking Replay on Level 1 starts Level 1
+  cardBtn(cards[0]).click();
+  assert.equal(el('screen-game').classList.contains('screen--active'), true);
+  assert.equal(app.game.levelId, 1);
+
+  // Navigate back via Pause -> Levels and start Level 3
+  el('btn-hud-pause').click();
+  el('btn-pause-levels').click();
+  assert.equal(el('screen-levels').classList.contains('screen--active'), true);
+  const refreshedCards = el('levels-grid').children;
+  cardBtn(refreshedCards[2]).click();
+  assert.equal(app.game.levelId, 3);
+  assert.equal(app.game.status, 'playing');
+
+  // Next-level button safely falls back to Levels screen if already on final level (Level 6)
+  app.ui.startLevel(6, { skipTutorial: true });
+  el('btn-next-level').click();
+  assert.equal(el('screen-levels').classList.contains('screen--active'), true);
+  assert.equal(app.game.status, 'idle');
+});
